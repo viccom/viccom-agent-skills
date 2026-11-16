@@ -17,6 +17,7 @@
 - **126 个许可明确的第三方技能**：来自 15 个开源项目，按原样收录。来源、版本固定与许可见 [`third-party/SOURCES.md`](third-party/SOURCES.md)；完整许可文本在 [`third-party/licenses/`](third-party/licenses/)。
 - **14 个来源/许可未确认的技能**：按仓库所有者要求收录，清单与风险说明见 [`third-party/UNVERIFIED.md`](third-party/UNVERIFIED.md)。
 - 未收录的技能及原因见 [`third-party/EXCLUDED.md`](third-party/EXCLUDED.md)。
+- 上游提供、适合 coding agent 但按约定不作为技能收录的能力，见 [`third-party/EXTERNAL-CAPABILITIES.md`](third-party/EXTERNAL-CAPABILITIES.md)（如 `chrome-devtools-mcp`、Modern Web Guidance）。
 
 > ⚠️ 上述 14 个技能没有明确许可。仓库是公开的，公开分发/再发布前请自行评估版权风险。
 >
