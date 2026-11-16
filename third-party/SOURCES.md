@@ -2,7 +2,7 @@
 
 本文件记录 **126 个许可明确的第三方技能**。收录方式为**原样拷贝**（`ruff` 仅调整 frontmatter 以适配 ZCode；`type-styles-and-radius` 为 MIT 改编；`obra/superpowers` 系为本地旧版/变体），未对正文做改写。
 
-另有 **14 个来源/许可未确认**的技能，按仓库所有者要求收录，单独记录在 [`UNVERIFIED.md`](UNVERIFIED.md)，不计入下表。
+另有 **19 个来源/许可未确认**的技能，按仓库所有者要求收录，单独记录在 [`UNVERIFIED.md`](UNVERIFIED.md)，不计入下表。
 
 完整许可文本见 [`third-party/licenses/`](licenses/)。新增或更新第三方技能时，请同步更新本文件与许可文件。
 
@@ -24,7 +24,7 @@
 | 工具（续） | [Panniantong/Agent-Reach](https://github.com/Panniantong/Agent-Reach) | c70ae6da5d39（上游 HEAD） | MIT | 1 |
 | 工具（续） | [alibaba/open-code-review](https://github.com/alibaba/open-code-review) | f15c6dbb575d（上游 HEAD） | Apache-2.0 | 1 |
 
-合计：**126** 个许可明确的第三方技能；另有 14 个来源/许可未确认技能见 [`UNVERIFIED.md`](UNVERIFIED.md)。
+合计：**126** 个许可明确的第三方技能；另有 19 个来源/许可未确认技能见 [`UNVERIFIED.md`](UNVERIFIED.md)。
 
 ## Go 工程
 

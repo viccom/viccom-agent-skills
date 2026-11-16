@@ -11,15 +11,15 @@
 
 本仓库收集可直接扔进 Agent 技能目录使用的技能包。每个技能都是**自包含**的：把对应子目录拷走就能用，不依赖仓库里的其它内容。
 
-仓库现有 **141 个技能**：
+仓库现有 **146 个技能**：
 
 - **1 个自有技能**：`1panel-ops`
 - **126 个许可明确的第三方技能**：来自 15 个开源项目，按原样收录。来源、版本固定与许可见 [`third-party/SOURCES.md`](third-party/SOURCES.md)；完整许可文本在 [`third-party/licenses/`](third-party/licenses/)。
-- **14 个来源/许可未确认的技能**：按仓库所有者要求收录，清单与风险说明见 [`third-party/UNVERIFIED.md`](third-party/UNVERIFIED.md)。
+- **19 个来源/许可未确认的技能**：按仓库所有者要求收录，清单与风险说明见 [`third-party/UNVERIFIED.md`](third-party/UNVERIFIED.md)。
 - 未收录的技能及原因见 [`third-party/EXCLUDED.md`](third-party/EXCLUDED.md)。
 - 上游提供、适合 coding agent 但按约定不作为技能收录的能力，见 [`third-party/EXTERNAL-CAPABILITIES.md`](third-party/EXTERNAL-CAPABILITIES.md)（如 `chrome-devtools-mcp`、Modern Web Guidance）。
 
-> ⚠️ 上述 14 个技能没有明确许可。仓库是公开的，公开分发/再发布前请自行评估版权风险。
+> ⚠️ 上述 19 个技能没有明确许可。仓库是公开的，公开分发/再发布前请自行评估版权风险。
 >
 > 📁 另含 [`zcode/global-instruction/`](zcode/global-instruction/)：**可移植**的 ZCode 全局策略包（`AGENTS.md`、`SEDS.md`、`templates/`、`guides/`、`validate.sh`），供复制到其他机器使用；`archive/` 保留原始机器快照，非可移植。**不是可安装技能**，不含密钥。
 >
@@ -54,8 +54,8 @@
 | Rust | 5 | `leonardomso/rust-skills`（MIT）+ `m01-ownership`、`m06-error-handling`、`rust-best-practices`、`rust-router` |
 | 工具与运维 | 5 | `1panel-ops`、`ruff`、`open-code-review`、`agent-reach`、`find-skills` |
 | Python | 1 | `modern-python` |
-| 文档 / 办公 | 1 | `officecli` |
-| **合计** | **141** | |
+| 文档 / 办公 | 6 | `officecli`、`excel-automation`、`html-slides`、`pdf-extraction`、`ppt-visual`、`pdf` |
+| **合计** | **146** | |
 
 #### 完整索引
 
@@ -167,7 +167,7 @@ description: 一句话说明触发场景与能力（Agent 靠它决定是否加�
 5. **危险操作要护栏**
    删除、停机、覆盖类操作必须在文档里声明「先向用户确认」。
 
-第三方技能按上游原样收录，不适用上述可移植性改造；其质量与维护状态由上游负责。许可明确的来源见 [`third-party/SOURCES.md`](third-party/SOURCES.md)；来源/许可未确认的 14 个技能见 [`third-party/UNVERIFIED.md`](third-party/UNVERIFIED.md)（公开分发前请评估版权风险）。
+第三方技能按上游原样收录，不适用上述可移植性改造；其质量与维护状态由上游负责。许可明确的来源见 [`third-party/SOURCES.md`](third-party/SOURCES.md)；来源/许可未确认的 19 个技能见 [`third-party/UNVERIFIED.md`](third-party/UNVERIFIED.md)（公开分发前请评估版权风险）。
 
 ---
 
@@ -177,7 +177,7 @@ description: 一句话说明触发场景与能力（Agent 靠它决定是否加�
 
 A collection of self-contained AI agent skills following the `SKILL.md` convention. Drop a subdirectory into your agent's skills folder and it works — no dependency on the rest of this repo.
 
-The repository currently contains **141 skills**: 1 first-party (`1panel-ops`), 126 licensed third-party skills from 15 upstream projects, and 14 skills whose upstream/license could not be confirmed (included at the owner's request; see [`third-party/UNVERIFIED.md`](third-party/UNVERIFIED.md) for the copyright-risk note). Provenance, pinned versions and licenses for the licensed set are in [`third-party/SOURCES.md`](third-party/SOURCES.md); full license texts are in [`third-party/licenses/`](third-party/licenses/). Skills intentionally left out are listed in [`third-party/EXCLUDED.md`](third-party/EXCLUDED.md).
+The repository currently contains **146 skills**: 1 first-party (`1panel-ops`), 126 licensed third-party skills from 15 upstream projects, and 19 skills whose upstream/license could not be confirmed (included at the owner's request; see [`third-party/UNVERIFIED.md`](third-party/UNVERIFIED.md) for the copyright-risk note). Provenance, pinned versions and licenses for the licensed set are in [`third-party/SOURCES.md`](third-party/SOURCES.md); full license texts are in [`third-party/licenses/`](third-party/licenses/). Skills intentionally left out are listed in [`third-party/EXCLUDED.md`](third-party/EXCLUDED.md).
 
 It also contains [`zcode/global-instruction/`](zcode/global-instruction/) — a **portable** ZCode global-policy package (`AGENTS.md`, `SEDS.md`, `templates/`, `guides/`, `validate.sh`) intended for copying to other machines; `archive/` keeps raw machine-specific snapshots and is not portable. It is **not** an installable skill and contains no secrets.
 
@@ -212,8 +212,8 @@ Design goals (first-party skills):
 | Rust | 5 | `leonardomso/rust-skills` (MIT) + `m01-ownership`, `m06-error-handling`, `rust-best-practices`, `rust-router` |
 | Tools & ops | 5 | `1panel-ops`, `ruff`, `open-code-review`, `agent-reach`, `find-skills` |
 | Python | 1 | `modern-python` |
-| Documents / office | 1 | `officecli` |
-| **Total** | **141** | |
+| Documents / office | 6 | `officecli`, `excel-automation`, `html-slides`, `pdf-extraction`, `ppt-visual`, `pdf` |
+| **Total** | **146** | |
 
 See the Chinese section above for the full per-category index.
 
@@ -269,6 +269,6 @@ Vendored third-party skills are kept as-is; upstream owns their content and main
 
 ## 许可 / License
 
-本仓库自有内容采用 MIT。126 个第三方技能保留各自上游许可，详见 [`third-party/SOURCES.md`](third-party/SOURCES.md) 与 [`third-party/licenses/`](third-party/licenses/)。另有 14 个来源/许可未确认技能，见 [`third-party/UNVERIFIED.md`](third-party/UNVERIFIED.md)。
+本仓库自有内容采用 MIT。126 个第三方技能保留各自上游许可，详见 [`third-party/SOURCES.md`](third-party/SOURCES.md) 与 [`third-party/licenses/`](third-party/licenses/)。另有 19 个来源/许可未确认技能，见 [`third-party/UNVERIFIED.md`](third-party/UNVERIFIED.md)。
 
-The repository's own content is MIT-licensed. The 126 licensed third-party skills retain their upstream licenses; see [`third-party/SOURCES.md`](third-party/SOURCES.md) and [`third-party/licenses/`](third-party/licenses/). The 14 unverified skills are documented in [`third-party/UNVERIFIED.md`](third-party/UNVERIFIED.md).
+The repository's own content is MIT-licensed. The 126 licensed third-party skills retain their upstream licenses; see [`third-party/SOURCES.md`](third-party/SOURCES.md) and [`third-party/licenses/`](third-party/licenses/). The 19 unverified skills are documented in [`third-party/UNVERIFIED.md`](third-party/UNVERIFIED.md).
