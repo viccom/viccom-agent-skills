@@ -55,6 +55,7 @@ agent 侧路由前缀 `/api/v2`，面板自身 `/api/v2/core`。所有请求都�
 | GET | `/websites/{id}/config/openresty` | 读 vhost 原文 |
 | POST | `/websites/nginx/update` | **覆写整个 vhost**：`{id, content}` |
 | POST | `/websites/{id}/https` | 绑定/解绑证书 |
+| GET | `/websites/domains/{id}` | 读某站点绑定的域名列表（已实测 `code=200`，返回数组） |
 
 **`WebsiteCreate` 关键字段**
 
@@ -113,6 +114,14 @@ agent 侧路由前缀 `/api/v2`，面板自身 `/api/v2/core`。所有请求都�
 `/update`、`/rename`、`/commit`、`/prune`、`/search/log`、`/download/log`、
 `/clean/log`、`/files/*`、`/repo/*`（镜像仓库）、`/compose/*`。
 
+只读补充（已实测 `code=200`）：
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET | `/containers/limit` | Docker 可用 CPU / 内存上限，返回 `{cpu, memory}` |
+| GET | `/containers/list/stats` | 所有容器的汇总实时指标，返回数组 |
+| GET | `/containers/status` | Docker 聚合状态：`created`/`running`/`paused`/`restarting`/`removing`/`exited`/`dead`、`containerCount`、`composeCount`、`composeTemplateCount` |
+
 镜像操作挂在 containers 组下：`/containers/image/search`、`/containers/image/pull`、
 `/containers/image/remove`、`/containers/image/remote/search`。
 镜像仓库配置走 `docker login`（写 `~/.docker/config.json`），不是 1Panel 数据库。
@@ -143,6 +152,18 @@ agent 侧路由前缀 `/api/v2`，面板自身 `/api/v2/core`。所有请求都�
 `/search`（商店）、`/detail/{appId}/{version}/{type}`、`/install`、`/installed/search`、
 `/installed/list`、`/installed/op`、`/installed/delete/check/{id}`、`/installed/conf`、
 `/installed/params/update`、`/installed/update/versions`、`/sync/remote`、`/checkupdate`。
+
+只读补充（已实测 `code=200`）：
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET | `/apps/{key}` | 按 app key 读商店条目详情（如 `ai-gateway`） |
+| GET | `/apps/services/{key}` | 读某 app 声明的服务定义，返回数组 |
+| POST | `/apps/installed/loadport` | 读已装应用的对外端口。`{type, name}`，返回整数 |
+| POST | `/apps/installed/conninfo` | 读已装应用的连接信息。`{type, name}`，返回 `{status, username, password, containerName, serviceName, port}` |
+
+> `/apps/installed/conninfo` 返回**明文密码**。调这个接口时不要把输出整段贴到对话里，
+> 只取 `status`/`port`/`containerName` 等元字段（同 `/websites/ssl/list` 的私钥护栏）。
 
 ## 定时任务 / 日志 / 运行时 / 进程
 

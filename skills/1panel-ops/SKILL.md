@@ -109,9 +109,11 @@ HTTP 指纹 → 已有 `profile.json`（兜底）→ 默认 `http://127.0.0.1:99
 ```
 
 **API Key 为什么必须人工创建**：1Panel 的 `POST /api/v2/core/auth/api/keys/create`
-需要**会话登录**（admin 密码 + 可能的验证码/MFA），而 `core/*` 路由**不接受 API Key**。
-明文只在创建那一刻返回一次；`secret_ciphertext` 用面板 `EncryptKey` 加密，**无法离线反解**；
-`reveal` 接口同样要 session。Key 丢了只能删掉重建。
+需要**会话登录**（admin 密码 + 可能的验证码/MFA）。明文只在创建那一刻返回一次；
+`secret_ciphertext` 用面板 `EncryptKey` 加密，**无法离线反解**；`reveal` 接口同样要
+session。Key 丢了只能删掉重建。
+注意：这只是说**创建 Key 本身**要会话，不代表所有 `core/*` 路由都要会话——独立 Key
+可以访问多数 core 业务路由，详见下方「能力清单」与坑 #14。
 
 创建要点（供指导用户时使用）：
 - 面板 → 设置 → **API 接口** → 开启
@@ -168,11 +170,12 @@ $P detect                     # 等价于 p1detect.py
 | 容器 / 镜像 | ✅ 已实测（只读） | `containers/search`（需 `state`）、`containers/image/search`（需 `orderBy`+`order`） |
 | 文件 / 监控 / 应用商店 | ✅ 已实测（只读） | `files/search`、`hosts/monitor/search`（需 `param`）、`apps/*` |
 | 数据库 | ✅ 已实测（只读） | `databases/search`（需 `database`+`orderBy`+`order`） |
-| **面板自身（`/api/v2/core/*`）** | ❌ **API Key 不可用** | 只认**会话登录**。返回 HTML「Access Temporarily Unavailable」或「用户未登录」 |
+| **面板自身（`/api/v2/core/*`）** | ✅ 多数业务路由可用（已实测） | 独立 Key 可访问 `core/logs/*`、`core/settings/search`、`core/script/search`、`core/nodes/list` 等；仅会话专属路由（如 `core/auth/current`）与个别路由（如 `core/nodes/all`）失败。详见坑 #14 |
 | 面板 MCP 服务 | ⚠️ 视环境 | 需镜像 `1panel/mcp-server`（公网不存在，仅应用商店认证 registry 分发） |
 
-> 改面板设置、建/删 API Key、管理用户这类 `core/*` 操作无法用 API Key 完成——
-> 需要网页登录。遇到 core 侧需求先告知用户，不要硬试。
+> `core/*` 不是铁板一块：多数业务路由（日志、设置查询、脚本库、节点列表）独立 Key 可用；
+> 只有**会话专属**路由（`core/auth/current` 等）必须网页登录，个别路由（`core/nodes/all`）
+> 会返回 HTML 拦截页。遇到 core 侧需求先用独立 Key 实测具体路由，不要一概判死刑。
 
 ## 通用参数（跨环境变量）
 
@@ -452,10 +455,14 @@ $P POST /api/v2/hosts/tool/supervisor/process/file '{"name":"myapp","operate":"c
     同名已存在会报 `ErrConfigAlreadyExist`；`dir` 必须存在、`user` 必须是系统用户。
 13. **`/websites/ssl` 是异步的**：返回时 `status=init`，之后 `applying → ready`。
     DNS-01 实测约 40~120 秒。别在返回后立刻判失败。
-14. **`core/*` 路由不接受 API Key**：带正确签名调 `/api/v2/core/settings`
-    返回 **HTML 拦截页**「Access Temporarily Unavailable」（HTTP 200，非 JSON）；
-    `/api/v2/core/auth/current` 则明确报「用户未登录」。结论：**面板自身的管理能力
-    （改设置、建/删 Key、管用户、看快照）只能走网页会话**。遇到 core 侧需求先告知用户。
+14. **`core/*` 要分路由看，不是一律不能用 API Key**（2026-11-30 实测修正，推翻旧结论）：
+    独立 Key + Key-ID 实测 `code=200` 的有 `core/logs/operation`、`core/logs/login`、
+    `core/settings/search`、`core/script/search`、`core/nodes/list`、
+    `core/nodes/simple/all`、`logs/tasks/*`；会话专属的 `core/auth/current` 报
+    `code=401 用户未登录`；`core/nodes/all` 返回 HTML 拦截页。旧结论把「旧全局 Key 路径
+    被 `ApiInterfaceStatus` 开关拦」和「会话专属路由」混为一谈，误判成整个 core 组不可用。
+    遇到 core 侧需求：**先用独立 Key 实测具体路由**，再决定是否走网页会话。
+    （注：创建/吊销 API Key 本身仍需会话登录，见「API Key 为什么必须人工创建」。）
 15. **多个 search 接口有隐藏必填项**（缺了直接 400，报错会指名道姓）：
     - `/containers/search` → `state`（`all`/`running`/`stopped`…）
     - `/containers/image/search` → `orderBy` + `order`
