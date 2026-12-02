@@ -108,14 +108,14 @@ chmod 600 ~/.claude/settings.json
 
 ```json
 {
-  "model": "opus",
+  "model": "default",
   "env": {
     "ANTHROPIC_BASE_URL": "<gateway-base-url>",
     "ANTHROPIC_AUTH_TOKEN": "<REDACTED>",
-    "ANTHROPIC_MODEL": "auto/glm-5.3",
-    "ANTHROPIC_DEFAULT_OPUS_MODEL": "auto/deepseek-v4.1-flash",
-    "ANTHROPIC_DEFAULT_SONNET_MODEL": "auto/glm-5.3",
-    "ANTHROPIC_DEFAULT_HAIKU_MODEL": "auto/minimax-m3.1-flash",
+    "ANTHROPIC_MODEL": "group/nj-flash",
+    "ANTHROPIC_DEFAULT_OPUS_MODEL": "group/highiq",
+    "ANTHROPIC_DEFAULT_SONNET_MODEL": "group/mediumiq",
+    "ANTHROPIC_DEFAULT_HAIKU_MODEL": "group/free",
     "CLAUDE_CODE_MAX_CONTEXT_TOKENS": "1000000",
     "CLAUDE_CODE_MAX_OUTPUT_TOKENS": "128000",
     "CLAUDE_CODE_EFFORT_LEVEL": "max",
@@ -127,14 +127,18 @@ chmod 600 ~/.claude/settings.json
 }
 ```
 
-本机模型映射：
+本机模型映射（2026-12-02 起，与 Codex 侧同一组 magpie routing group）：
 
-| 入口 | 实际模型 |
-|---|---|
-| 默认 `model: "opus"` | `auto/deepseek-v4.1-flash` |
-| `ANTHROPIC_MODEL` | `auto/glm-5.3` |
-| `sonnet` | `auto/glm-5.3` |
-| `haiku` | `auto/minimax-m3.1-flash` |
+| 入口 | 实际模型 | 该 group 的能力（网关实测） |
+|---|---|---|
+| 默认（`ANTHROPIC_MODEL`） | `group/nj-flash` | ctx 1,000,000 · max_output 128,000 · reasoning `low` |
+| `opus` | `group/highiq` | ctx 1,000,000 · max_output 131,072 · reasoning `low/high/max` |
+| `sonnet` | `group/mediumiq` | ctx 1,048,576 · max_output 131,072 · reasoning `high/max` |
+| `haiku` | `group/free` | ctx 1,000,000 · max_output 128,000 · reasoning `high` |
+
+`model` 字段设为 `"default"` 而非具体别名，是为了让 `ANTHROPIC_MODEL` 成为唯一默认来源——否则 `model: "opus"` 会与 `ANTHROPIC_MODEL` 并存，产生"设置器说 opus、实际用 env 值"的歧义。
+
+> **`unrecognized_model` 是既有现象，不是本轮引入。** Claude Code 内置模型表不含任何网关自定义名（旧配置的 `auto/glm-5.3` 同样触发），日志形如 `[claude-code:unrecognized_model] {"model":"group/nj-flash","query_source":"sdk"}`。请求本身正常完成；影响仅限于 Claude Code 无法内置推断该模型能力，需靠 `CLAUDE_CODE_MAX_CONTEXT_TOKENS` / `MAX_OUTPUT_TOKENS` 显式声明（本机已设）。
 
 > 本机还设置了 `ANTHROPIC_REASONING_MODEL` 与 `ANTHROPIC_BETA_HEADER`。在本机 2.1.333 可执行文件中用字符串检索**未找到**这两个名字，因此更可能是网关侧约定，而不是 Claude Code 官方开关。实际是否生效取决于网关；不要把依赖它们的配置当成可移植方案。[D]
 
@@ -144,11 +148,11 @@ chmod 600 ~/.claude/settings.json
 # 会话内
 /model opus
 /model sonnet
-/model auto/glm-5.3
+/model group/nj-flash
 
 # 启动时
 claude --model sonnet
-claude --model auto/glm-5.3
+claude --model group/nj-flash
 
 # 推理档位
 claude --effort high
@@ -157,7 +161,7 @@ claude --effort high
 `--fallback-model` 可在主模型不可用时按顺序回退：
 
 ```bash
-claude --fallback-model auto/glm-5.3,auto/minimax-m3.1-flash
+claude --fallback-model group/nj-flash,group/free
 ```
 
 ### 2.5 多套配置切换
@@ -166,7 +170,7 @@ claude --fallback-model auto/glm-5.3,auto/minimax-m3.1-flash
 
 ```bash
 claude --settings ~/.claude/providers/magpie.json
-claude --settings '{"env":{"ANTHROPIC_MODEL":"auto/glm-5.3"}}'
+claude --settings '{"env":{"ANTHROPIC_MODEL":"group/highiq"}}'
 ```
 
 `--settings` 可以传文件路径或 JSON 字符串；它作为额外设置层加载。[B]
@@ -187,7 +191,7 @@ claude --settings '{"env":{"ANTHROPIC_MODEL":"auto/glm-5.3"}}'
 依据（均为本机实测）：[B]
 
 - shell 设 `ANTHROPIC_MODEL=env-override-model`、`--settings` 设 `ANTHROPIC_MODEL=settings-override-model`，请求使用后者。
-- shell 设 `ANTHROPIC_MODEL=env-override-model`、不传 `--settings`，请求仍使用 `~/.claude/settings.json` 里的 `auto/glm-5.3`。
+- shell 设 `ANTHROPIC_MODEL=env-override-model`、不传 `--settings`，请求仍使用 `~/.claude/settings.json` 里的 `group/nj-flash`。
 - shell 设 `ANTHROPIC_BASE_URL=http://127.0.0.1:9`，请求仍成功走 settings 中的网关。
 
 因此：
