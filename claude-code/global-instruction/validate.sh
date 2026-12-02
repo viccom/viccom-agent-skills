@@ -124,11 +124,12 @@ scan_paths=("$ROOT/CLAUDE.md" "$ROOT/SEDS.md" "$ROOT/guides" "$ROOT/templates")
 if [ -f "$ROOT/README.md" ]; then
   scan_paths+=("$ROOT/README.md")
 fi
-if grep -RInE '(/home/|/Users/|/opt/|192\.168\.|(^|[^0-9])10\.[0-9]+\.[0-9]+\.[0-9]+|172\.(1[6-9]|2[0-9]|3[01])\.)' \
-  "${scan_paths[@]}" >/dev/null 2>&1; then
-  fail "machine-specific path/IP found in portable files"
+# 家目录绝对路径、私网 IP、/root、邮箱、回环端口；示例一律用 ~ 与 <placeholder>
+ENV_RE='(/home/|/Users/|/opt/|192\.168\.|(^|[^0-9])10\.[0-9]+\.[0-9]+\.[0-9]+|172\.(1[6-9]|2[0-9]|3[01])\.|(^|[^A-Za-z0-9._-])/root/|[A-Za-z0-9._-]+@[A-Za-z0-9-]+\.[A-Za-z]{2,}|127\.0\.0\.1:[0-9]{2,5})'
+if grep -RInE "$ENV_RE" "${scan_paths[@]}" >/dev/null 2>&1; then
+  fail "machine-specific identifier found in portable files"
 else
-  pass "no machine-specific path/IP in portable files"
+  pass "no machine-specific identifier in portable files"
 fi
 
 section "secrets"
@@ -150,6 +151,33 @@ if [ -d "$ROOT/archive" ]; then
 else
   skip "archive/ not installed"
 fi
+
+section "archive identifiers"
+if [ -d "$ROOT/archive" ]; then
+  if grep -RInE '(/home/|/Users/|(^|[^A-Za-z0-9._-])/root/|[A-Za-z0-9._-]+@[A-Za-z0-9-]+\.[A-Za-z]{2,}|127\.0\.0\.1:[0-9]{2,5}|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)' \
+    "$ROOT/archive" >/dev/null 2>&1; then
+    fail "machine identifier found in archive (scrub before commit)"
+  else
+    pass "no email/private IP/loopback port/home path in archive"
+  fi
+else
+  skip "archive/ not installed"
+fi
+
+section "identifier regex regression"
+re_tmp=$(mktemp)
+printf '%s\n' '/root/.claude/x' 'someone@example.com' 'http://127.0.0.1:3425/v1' 'http://192.168.1.10/' >"$re_tmp"
+if [ "$(grep -cE "$ENV_RE" "$re_tmp")" -eq 4 ]; then
+  printf '%s\n' '~/.claude/projects/<project-slug>/' 'http://127.0.0.1:9' '192.0.2.10' 'example.com/mcp' 'root/x' >"$re_tmp"
+  if grep -qE "$ENV_RE" "$re_tmp"; then
+    fail "identifier regex rejects placeholders/example values"
+  else
+    pass "identifier regex catches /root, email, loopback port, private IP; placeholders pass"
+  fi
+else
+  fail "identifier regex misses a planted identifier"
+fi
+rm -f "$re_tmp"
 
 section "markdown links"
 if command -v python3 >/dev/null 2>&1; then

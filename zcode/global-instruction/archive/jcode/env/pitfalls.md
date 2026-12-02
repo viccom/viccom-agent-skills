@@ -13,13 +13,13 @@
 - 全局 CLAUDE.md 缺失: 老环境只有 settings.json 与插件, 无行为约束文件
 
 ### 密钥与仓库
-- **AI-Agent-Reasearch 历史含 DeepSeek 旧 key**(Codex/config.toml): 当前工作区已换 `${DEEPSEEK_API_KEY}` 占位符(commit 4e8d330), 历史旧值不可回捞——绝不 reintroduce
+- **某私有仓库历史含旧 API key**(配置文件曾写死 key): 当前工作区已换环境变量占位符, 历史旧值不可回捞——绝不 reintroduce
 - gitleaks 对教学示例(sk_live_12345 等)会误报: fingerprint 进 .gitleaksignore 而非改门禁
 
 ### jcode 特性(本机安装)
 - jcode 全局指令在 **`~/AGENTS.md`**(不是 ~/.jcode/CLAUDE.md); 项目级在 `./AGENTS.md`; 覆盖层在 `~/.jcode/prompt-overlay.md`
 - 改 AGENTS.md 只对新会话生效, 运行中的会话保留启动时的提示词
-- jcode 服务由 pid 1258111(`serve`)承载, 用 `jcode server status` 查; 内存语义记忆在 `~/.jcode/logs/memory-*.jsonl`
+- jcode 服务由后台 `serve` 进程承载, 用 `jcode server status` 查; 内存语义记忆在 `~/.jcode/logs/memory-*.jsonl`
 - 本机 2C/1.9G 内存: go install 编译慢, 优先 GitHub release 二进制; 全套 LSP 按需装
 
 ### 网络
@@ -28,21 +28,21 @@
 ## 阅后即焚原则
 本文件是活文档。新坑记入后, 如果第二次出现, 立即升级: 工作流模板 / quality.just / env-check.sh / AGENTS.md 四选一。
 
-## 2026-10-27 OpenSSL/Rust 构建环境(yhpc-acloud 机器, zcode 环境)
+## 2026-10-27 OpenSSL/Rust 构建环境(共享机, zcode 环境)
 
 ### 现象
-warden 等依赖 reqwest(默认 native-tls)的 Rust 项目 `cargo build/test/clippy` 报
-openssl-sys: "Could not find directory of OpenSSL installation"; 已在 warden(≥3 次, 跨会话)与
+`<project>` 等依赖 reqwest(默认 native-tls)的 Rust 项目 `cargo build/test/clippy` 报
+openssl-sys: "Could not find directory of OpenSSL installation"; 已在 `<project>`(≥3 次, 跨会话)与
 cargo install 源码编译(cargo-nextest 等)反复出现。每次新 Agent 会话都重新踩坑。
 
 ### 根因(三层叠加)
 - 本机**从未安装 libssl-dev**(dpkg 历史可证), 且 sudo 需密码 → pkg-config 找不到 openssl;
 - 唯一的 OpenSSL 头文件在**用户级 GCC-14 工具链解包根** `~/.local/toolchain-root/`
-  (2026-08-18 为 argus 项目/旧名 vision-ext 解包, 内含 libssl-dev 的 include+lib;
+  (2026-08-18 为 `<project>` 解包, 内含 libssl-dev 的 include+lib;
   注意其 `.so` 是悬空链接, 链接期实际落 `libssl.a` 静态库);
 - 指向它的 `OPENSSL_DIR/OPENSSL_LIB_DIR/OPENSSL_INCLUDE_DIR` **只存在于
-  `~/dongit/argus/.env.build`**, 从未进入任何 shell 初始化文件; zcode 全局 AGENTS.md
-  引用的还是改名前的旧路径 `vision-ext/.env.build`(已失效)。
+  `<project>/.env.build`**, 从未进入任何 shell 初始化文件; zcode 全局 AGENTS.md
+  引用的是已失效的旧路径。
 - 关键机制: **Agent 的 Bash 工具是非交互 zsh, 只读 `~/.zshenv`**(不读 .zshrc/.profile),
   所以没写进 .zshenv 的 env 对 Agent 永远不可见——除非会话内手动 export(不可持续)。
 
@@ -57,16 +57,16 @@ cargo install 源码编译(cargo-nextest 等)反复出现。每次新 Agent 会�
 
 ### 收尾（同日 2026-10-27，用户手动 `sudo apt install libssl-dev`）
 - **根治落地**：libssl-dev 3.0.13-0ubuntu3.16 装好，pkg-config 可发现；已验证无 env 下
-  openssl-sys 走系统发现、warden `cargo check` 冷启动通过。
+  openssl-sys 走系统发现、`<project>` `cargo check` 冷启动通过。
 - 按本条目既定约定**移除** `~/.zshenv` 与 `~/.profile` 的 OPENSSL_* 注入段——env 会遮蔽
   系统发现，且 toolchain-root 的头文件不随 apt 升级；env-check.sh 检查项同步改为
   "系统包优先 + 检测 env 残留遮蔽（warn）"。
-- `~/.local/toolchain-root` **保留**（argus 的 GCC 工具链仍依赖它，见其 `.env.build` 的
-  PATH/LD_LIBRARY_PATH）；日后删它只影响 argus，不再影响 openssl-sys。
+- `~/.local/toolchain-root` **保留**（`<project>` 的 GCC 工具链仍依赖它，见其 `.env.build` 的
+  PATH/LD_LIBRARY_PATH）；日后删它只影响 `<project>`，不再影响 openssl-sys。
 - 原"头文件漂移"风险随注入移除消失——头文件与库现同源于系统包，随 apt 升级。
 
 
-## 2026-08-26 ai-memory 接入(nodeApp 机器, jcode 环境)
+## 2026-08-26 ai-memory 接入(另一台机器, jcode 环境)
 
 ### 工具与环境
 - **Go 1.26 `go install` 需要 `@version`**: 旧 install-extra.sh 写 `go install github.com/foo/bar` 在 Go 1.26 上必败, 必须 `go install github.com/foo/bar@latest`。修复后的正确包路径: gitleaks=`github.com/zricethezav/gitleaks/v8`, just=`github.com/casey/just`(无 cmd 子包, 但需要手动从 release tarball 装), sd=`github.com/chmln/sd`@latest(不是 v2)
@@ -88,13 +88,13 @@ cargo install 源码编译(cargo-nextest 等)反复出现。每次新 Agent 会�
 - **dedup 文件用 TSV 而非 JSONL**: 1h 内同 signature 去重, 用 `ts<TAB>sha256` 一行一条, 比 JSONL 省一个解析器开销, 配合 `cutoff` 阈值方便就地清理过期项
 
 ### 上游仓库策略
-- **故意不 git push 到 viccom 的 origin**: 仓库 `origin` = `git.metme.top/viccom/AI-Agent-Reasearch.git`,本机 agent 改造后的 3 个 commit(92ca198 / 5d34f3d / cc8eda2)的 author 是 `jcode-bootstrap <jcode@local>`,`git push` 需要:
+- **故意不 git push 到所有者的 origin**: 仓库 `origin` = `<git-host>/<owner>/<repo>.git`,本机 agent 改造后的 3 个 commit 的 author 是 bootstrap agent(本地身份,不是所有者),`git push` 需要:
   1. 用户凭据(我们没)
-  2. 推送身份是 jcode-bootstrap 而非 viccom <3520845@qq.com>(就算有凭据也不能冒充原作者)
+  2. 推送身份是 bootstrap agent 而非所有者(就算有凭据也不能冒充原作者)
   3. 推送策略选择(直推 master vs PR vs fork)只能由人决定
   **结论**: agent 在 source of truth 是**本机 local master** 而非 origin;他机部署先 bootstrap.sh 拉到本机 master 后再考虑推送
 - **`git push --dry-run` 不暴露凭据**: 是验证"会推什么"的快速手段,失败信息("branch has no upstream")也足以判断当前是否需要 set-upstream
-## 2026-11-04 Rust 交叉编译 Windows 二进制(yhpc-acloud 机器, zcode 环境)
+## 2026-11-04 Rust 交叉编译 Windows 二进制(共享机, zcode 环境)
 
 ### 结论(先看这个)
 本机可直接产出 Windows `.exe`/PE,无需 Windows 机器、无需 sudo:
@@ -119,19 +119,18 @@ cargo install 源码编译(cargo-nextest 等)反复出现。每次新 Agent 会�
 本条目已升级为「全局记忆索引 + 机器资产长文」;若后续再出现第二次(其他项目交叉编译失败),
 应把 `llvm-rc`/`clang-cl`/`cargo-xwin` 的存在性检查加进 `env-check.sh` 体检项。
 
-## 2026-11-04 ai-memory 跨项目 profile 正式启用(yhpc-acloud 机器)
+## 2026-11-04 ai-memory 跨项目 profile 正式启用(共享机)
 
 - **状态**: `ai-memory profile status` → `Profile: on (global; multi-user server)`;
   配置在 `~/.local/share/ai-memory/config.toml` 的 `[profile]` 段(`enabled = true` + `share = "global"`),
-  改动前备份 `config.toml.bak-20261104-124006-before-profile-enable`。
-- **为何是 share="global"**: 本机 server 是多用户(ncpe=user, viccom=root), 而 ZCode 的 MCP 客户端
-  用的是 **root token**(`~/.local/share/ai-memory/auth-token`, 与 `~/.zcode/cli/config.json` 的
-  Authorization 一致)。按上游语义 root 请求**没有私有 profile**, 故 `share` 必须为
+  改动前留 `config.toml` 备份。
+- **为何是 share="global"**: 本机 server 是多用户(多个账号各跑各的 agent), 而 ZCode 的 MCP 客户端
+  用的是 **root token**(令牌文件位置与客户端配置不记录在公开仓库)。按上游语义 root 请求**没有私有 profile**, 故 `share` 必须为
   `global`(团队 profile, 位于 `default/_global/profile/`), 否则 `scope: "profile"` 写入被拒。
 - **重启方式**: `systemctl --user restart ai-memory.service`(unit 由 `ai-memory setup` 生成,
   不要手改 unit 文件); 重启后 MCP 连接短暂断开,客户端会自动重连。
-- **写入权限**: `scope: "profile"` 的条目需 root 或该 scope 的 write 授权; 本机为 root,直写即可。
-- **副作用**: profile 是**团队级**——同机其他使用者(viccom)的会话启动也会收到这份 digest。
-  若要改为仅本人可见,需 `share = "user"` 并把 MCP 客户端换成 ncpe 用户的 API key(root 令牌无私有 profile)。
+- **写入权限**: `scope: "profile"` 的条目需 root 或该 scope 的 write 授权; agent 以 root 运行时可直写。
+- **副作用**: profile 是**团队级**——同机其他使用者的会话启动也会收到这份 digest。
+  若要改为仅本人可见,需 `share = "user"` 并把 MCP 客户端换成该用户自己的 API key(root 令牌无私有 profile)。
 - **profile 条目**: `profile/env/cross-compile-windows-rust.md`(本机交叉编译 Windows 的完整方案,
   `applies_to = ["rust"]`); `_global` 域保留同名指针页便于 global 检索。

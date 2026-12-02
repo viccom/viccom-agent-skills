@@ -3,7 +3,7 @@
 # 用途: 改造后验收 / 环境漂移后复查 / 定期巡检
 # 用法: bash ~/.jcode/env/env-check.sh [-v]
 #   -v 输出各项明细(默认只输出汇总与异常项)
-# 适配: 由 AI-Agent-Reasearch/Claude/linux-bootstrap/assets/env-check.sh 改造(Claude→jcode)
+# 适配: 由另一仓库的 linux-bootstrap/assets/env-check.sh 改造(Claude→jcode)
 set -u
 
 VERBOSE=0
@@ -180,7 +180,8 @@ fi
 if [ -x "$HOME/.local/bin/ai-memory-stdio.sh" ]; then ok "stdio wrapper 就绪(密钥不入 mcp.json)"; else warn "stdio wrapper 缺失"; fi
 
 # 模板 3 L3(2026-08-26 追加):fire-and-forget 写 auto-draft 页到 ai-memory HTTP
-GOTCHA_HTTP="${GOTCHA_HTTP_ENDPOINT:-${JCODE_GOTCHA_HTTP_ENDPOINT:-http://127.0.0.1:49374/mcp}}"
+# 端点由环境变量提供(入库副本不含真实端口)
+GOTCHA_HTTP="${GOTCHA_HTTP_ENDPOINT:-${JCODE_GOTCHA_HTTP_ENDPOINT:?set to the ai-memory HTTP MCP endpoint, e.g. http://127.0.0.1:<port>/mcp}}"
 if [ -f "$HOME/.jcode/state/gotcha-seen.sha" ] || [ -f "$HOME/.local/bin/jcode-gotcha-reminder" ]; then
     if grep -q 'memory_write_page' "$HOME/.local/bin/jcode-gotcha-reminder" 2>/dev/null && grep -q 'tools/call' "$HOME/.local/bin/jcode-gotcha-reminder" 2>/dev/null; then
         ok "gotcha-reminder 包含 L3 write_page 分支(模板 3 jcode 适配)"
@@ -197,7 +198,7 @@ http_code=$(curl -s --connect-timeout 2 -m 3 -o /dev/null -w '%{http_code}' "$GO
 if printf '%s' "$http_code" | grep -qE '200|202'; then
     ok "ai-memory HTTP server 在线 ($GOTCHA_HTTP, L3 可达)"
 else
-    warn "ai-memory HTTP server 未启于 $GOTCHA_HTTP(http=$http_code, L3 会静默退避; 启动: nohup ai-memory-stdio.sh serve --transport http --bind 127.0.0.1:49374 &)"
+    warn "ai-memory HTTP server 未启于 $GOTCHA_HTTP(http=$http_code, L3 会静默退避; 启动: nohup ai-memory-stdio.sh serve --transport http --bind 127.0.0.1:<port> &)"
 fi
 
 # ── 8. 门禁冒烟测试(quality.just 真能跑)──

@@ -18,7 +18,7 @@ generated:
 ---
 # 在本机交叉编译 Rust → Windows 二进制
 
-**在本机（Ubuntu 24.04，yhpc-acloud）需要产出 Windows `.exe` 时，直接用本文方案；长文与完整报错清单在 `~/.jcode/env/cross-compile-windows-rust.md`。**
+**在本机（Ubuntu 24.04 共享机）需要产出 Windows `.exe` 时，直接用本文方案；长文与完整报错清单在 `~/.jcode/env/cross-compile-windows-rust.md`。**
 
 ## 一句话方案
 

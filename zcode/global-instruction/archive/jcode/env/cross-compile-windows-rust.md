@@ -1,9 +1,9 @@
 # 在本机（Linux）交叉编译 Rust → Windows 二进制
 
-> 机器级资产：yhpc-acloud（Ubuntu 24.04 LTS，x86_64，16 核 / 31 GiB，共享机）。
+> 机器级资产：共享开发机（Ubuntu 24.04 LTS，x86_64，16 核 / 31 GiB）。
 > 适用：任何需要在**这台开发机**上产出 `.exe` / Windows PE 的 Rust 项目
 > （Tauri 桌面应用、Rust CLI 的 Windows 版、含 C 依赖的 crate 等）。
-> 首次验证：2026-11-04，oc-sync-app（Tauri 2.12.5）交叉编译出 12.6 MB 的 PE32+ GUI 可执行文件。
+> 首次验证：2026-11-04，一个 Tauri 2.12.5 桌面应用交叉编译出 12.6 MB 的 PE32+ GUI 可执行文件。
 > 索引：ai-memory profile 页 `env/cross-compile-windows-rust`（每个项目会话启动即注入）。
 
 ---
@@ -157,7 +157,7 @@ Docker 镜像提供的是 wine（用于在 Linux 上**运行** Windows 二进制
 
 ## 5. 机器上已经落地的可复用脚本
 
-`oc-sync-app/scripts/build-windows-portable.sh`（该项目仓库内，可照抄模式）：
+某 Tauri 项目的 `scripts/build-windows-portable.sh`（在该项目仓库内，可照抄模式）：
 自动补 llvm-rc/clang-cl → 构建前端 → `cargo xwin build --release` → 下载引擎资产 →
 组装便携目录 + zip。零 sudo、可重复执行。
 

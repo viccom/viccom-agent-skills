@@ -29,7 +29,7 @@ spec（写清可验证的验收标准）
 - 小型(<1 万行,原型/工具/脚本): AGENTS.md/CLAUDE.md + just test。spec 用一节口头验收标准, 不立项
 - 中型(1-10 万行,正式产品): 完整循环(spec/tasks/gate/review) + 按语言启用对应门禁
 - 大型(>10 万行,多人协作): 中型全部 + 分层指令文件(根目录放全局边界, 子目录放模块细则) + 测试成为"能否继续改"的硬依据 + 技术债排期消化
-- 深读: AI-Agent-Reasearch 的 golang/rust-architecture-by-code-size.md、ai-coding-agent-methodology.md 第五部分
+- 深读: 另一仓库的 `golang/rust-architecture-by-code-size.md`、`ai-coding-agent-methodology.md` 第五部分
 
 ## 项目初始化(新项目第一步)
 

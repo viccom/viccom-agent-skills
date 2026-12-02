@@ -1,6 +1,6 @@
 ---
 kind: environment
-abstract: 本机 Ubuntu 24.04 共享 KVM：Bash 只读 ~/.zshenv；体检/坑录在 ~/.jcode/env/；中文字体 Noto Sans SC；CHROME_PATH=~/.local/bin/chromium；技能源 ~/.agents/skill-srcs/；ai-memory :49374 需人工批准。
+abstract: 本机 Ubuntu 24.04 共享 KVM：Bash 只读 ~/.zshenv；体检/坑录在 ~/.jcode/env/；中文字体 Noto Sans SC；CHROME_PATH=~/.local/bin/chromium；技能源 ~/.agents/skill-srcs/；ai-memory 自动复盘需人工批准。
 entities:
 - workstation
 - shell
@@ -16,13 +16,13 @@ generated:
   by: process:ai-memory/3.4.2
   at: 2026-11-09T09:16:50Z
 ---
-# 本机工作站环境（yhpc-acloud）
+# 本机工作站环境（共享 KVM）
 
 > 由 ~/.zcode/AGENTS.md 迁入（2026-11-09）。机器级事实与纪律；做工具链/浏览器/环境相关工作前读本页。
 
 ## 机器与系统
 
-- Ubuntu 24.04 LTS，主机名 yhpc-acloud；16 核 / 31 GiB KVM 虚拟机，多人共用（编译资源纪律另见 `profile/env/build-resources.md`）。
+- Ubuntu 24.04 LTS；16 核 / 31 GiB KVM 虚拟机，多人共用（编译资源纪律另见 `profile/env/build-resources.md`）。
 - 交互式 TUI（lazygit/broot/fzf 默认交互）不调用；确需终端复用时 `tmux new-session -d` 后台模式。
 
 ## Shell 与 PATH
@@ -55,6 +55,6 @@ generated:
 
 ## ai-memory 本机部署
 
-- 服务端 `127.0.0.1:49374`，data_dir `~/.local/share/ai-memory`。
+- 服务端 `127.0.0.1:<port>`（本机回环），data_dir `~/.local/share/ai-memory`。
 - 每小时 scheduler 自动复盘新完成会话（auto-improve），`require_approval=true`——提案落 `_pending/auto-improve` 需人工批准。
 - 每 5 个已完成会话做一次跨会话经验蒸馏（唯一能发现"反复出现的工作流与偏好"的通道）。
