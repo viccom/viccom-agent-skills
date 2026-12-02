@@ -471,19 +471,14 @@ codex --dangerously-bypass-approvals-and-sandbox
 
 ### 6.2 别名定义
 
-本机 `~/.zshrc` 与 `~/.bashrc` 实际只有 `claudex`：
+本机 `~/.zshrc` 与 `~/.bashrc`（"项目别名"段）：
 
 ```bash
 alias claudex='claude --dangerously-skip-permissions'
-```
-
-`codexx` **本机未安装**（2026-12-02 核对：`~/.zshrc`、`~/.bashrc`、二者的历史备份，以及 `~/.local/bin/codexx` 均无该别名或 wrapper）。需要时按 §6.4 的 wrapper 形式创建——wrapper 比 alias 通用，见 §6.3 关于别名的局限。
-
-参考定义（未在本机启用）：
-
-```bash
 alias codexx='codex --dangerously-bypass-approvals-and-sandbox'
 ```
+
+`codexx` 于 2026-12-02 按本节配置（此前本机从未有过该别名）。
 
 用法：
 
@@ -497,7 +492,7 @@ codexx exec --skip-git-repo-check 'run the test suite'
 这是最重要的一节：
 
 - **别名只在交互式 shell 展开**。脚本、CI、`subprocess`、`codex exec` 内部再调 `codex` 都不会继承别名。
-- **Codex 自己的 shell 工具通常是非交互 zsh**，读取 `~/.zshenv`，不读 `~/.zshrc`；因此 Codex 内部执行 `codexx` 也可能找不到。
+- **Codex 自己的 shell 工具通常是非交互 zsh**，读取 `~/.zshenv`，不读 `~/.zshrc`；因此 Codex 内部执行 `codexx` 只能靠 §6.4 的 wrapper，alias 在那里不生效。
 - **别名不是安全边界**。它只是把危险参数写进命令行；任何能改 shell 启动文件的人都能改它。
 - **别名不会让远端/容器更安全**。它只改变本机 Codex 的 sandbox/approval，不改变网关、仓库或操作系统权限。
 - **别名不会绕过组织策略**。托管配置、权限 profile、hook、sandbox 平台限制仍可能生效。
@@ -516,7 +511,37 @@ SH
 chmod +x ~/.local/bin/codexx
 ```
 
-> 本机截至 2026-12-02 **未创建**该 wrapper；上面的命令是待执行的参考步骤。
+> 本机已于 2026-12-02 创建 `~/.local/bin/codexx`，但**没有照抄上面的简版**，原因是它在本机会踩两个坑：
+>
+> 1. **cwd 同名目录遮蔽**。bash 的 `exec` 在 PATH 里找不到命令时会 fallback 到当前目录；若当前目录存在同名**目录**（例如本仓库根的 `codex/`），会报 `exec: codex: cannot execute: Is a directory`，而不是你以为的 "command not found"。
+> 2. **codex 不在 PATH 首位**。本机 codex 由 nvm 提供（`~/.nvm/versions/node/*/bin/codex`），而 `~/.local/bin` 在 PATH 前面且其中没有 `codex`。
+>
+> 本机实际使用的版本会先 `command -v` 定位并校验可执行，再回退到 nvm 路径，最后才 `exec`：
+
+```bash
+cat > ~/.local/bin/codexx <<'SH'
+#!/usr/bin/env bash
+set -euo pipefail
+
+# 定位真正的 codex 可执行文件。
+# 不用裸 `exec codex`：bash 的 exec 在 PATH 无匹配时会 fallback 到当前目录，
+# 而当前目录若有同名目录（例如本仓库根的 codex/），会报 "cannot execute: Is a directory"。
+CODEX_BIN="$(command -v codex 2>/dev/null || true)"
+if [[ -z "${CODEX_BIN}" || ! -x "${CODEX_BIN}" ]]; then
+  CODEX_BIN=""
+  for candidate in "${HOME}"/.nvm/versions/node/*/bin/codex; do
+    if [[ -x "${candidate}" ]]; then CODEX_BIN="${candidate}"; break; fi
+  done
+fi
+if [[ -z "${CODEX_BIN}" ]]; then
+  echo "codexx: 找不到可执行的 codex（PATH 中没有，且未在 nvm 下找到）" >&2
+  exit 127
+fi
+
+exec "${CODEX_BIN}" --dangerously-bypass-approvals-and-sandbox "$@"
+SH
+chmod +x ~/.local/bin/codexx
+```
 
 确认 `~/.local/bin` 在 PATH 中：
 
