@@ -1,8 +1,9 @@
 # Claude Code 提示词体系设计
 
-> 版本基线：Claude Code **2.1.322**（`claude --version`；bundle `BUILD_TIME=2026-11-10T00:15:08Z`，`GIT_SHA=660928a5946898d0c8d3488f20dd9b0b2da4ec09`）
-> 调研日期：2026-11-11
-> 适用范围：本机 Claude Code CLI 2.1.322（Bun 单文件可执行体，未 strip）；其他版本可能调整常量、目录或装配顺序。
+> 版本基线：Claude Code **2.1.333**（`claude --version`；bundle `~/.local/share/claude/versions/2.1.333`，395 MB ELF）
+> 调研日期：2026-11-11（原始）；2026-12-02 版本复核（2.1.322 → 2.1.333）
+> 适用范围：本机 Claude Code CLI 2.1.333（Bun 单文件可执行体，未 strip）；其他版本可能调整常量、目录或装配顺序。
+> 版本复核说明：2.1.322 的 bundle 已被 2.1.333 覆盖删除，其 `BUILD_TIME`/`GIT_SHA` 字符串在 2.1.333 中已无法 grep 定位（未确认是否被 strip 或改格式）。上游 **2.1.334 已于 2026-12-01 发布**（npm `@anthropic-ai/claude-code`），但本机 `claude update` 因 `downloads.claude.ai` 返回 **403** 未能升级，**当前运行版本仍为 2.1.333**；本文基线取"本机实际运行且已复核"的版本，不取未验证的最新版。2.1.333 上**已复核**的结论：§1.3 section 清单（`system_messages` 段已消失，其余 31 个段 id 仍在）、§5 subagent frontmatter 字段、§3 `AGENTS.md` 直读（运行态实测）、§5 skill 清单快照（199 条 / 29,839 字符，插件技能带 `plugin:skill` 前缀）；**未复核**的结论：§2 运行态 prompt 快照、§7 hooks 事件表、compaction 摘要分支——见各段标注。
 > 重要说明：Claude Code 官方明确“system prompt 不公开”（见 [Settings 文档](https://code.claude.com/docs/en/settings)）。本文是从**本机 bundle、运行态请求快照与官方文档**交叉重建的结构说明，不是官方规范；原文引用只保留短句，完整提示词不在此转载。
 
 本文描述 Claude Code 在一次模型请求中如何组织上下文：内置提示词、指令文件、auto memory、Skill、MCP、Hooks、Plugins、Subagents、Compaction 与 Prompt Caching。文中“已确认”指从本机 bundle 代码、配置或会话记录中直接读到；“推断”指代码路径清楚但未在运行中逐一触发；“未知”会单独列出。
@@ -35,10 +36,12 @@
 bundle 路径：
 
 ```text
-~/.local/share/claude/versions/2.1.322
+~/.local/share/claude/versions/2.1.333
 ```
 
-它是约 342 MB 的 ELF（Bun 单文件可执行体，`not stripped`）。JS chunk 名与函数名保留，变量名被压缩；本文优先引用**函数名/常量名**而不是易漂移的字节偏移。部分提示词只存在于 UTF-16 字符串表，需要按 UTF-16LE 解码。
+它是约 395 MB 的 ELF（Bun 单文件可执行体，`not stripped`）。JS chunk 名与函数名保留，变量名被压缩；本文优先引用**函数名/常量名**而不是易漂移的字节偏移。部分提示词只存在于 UTF-16 字符串表，需要按 UTF-16LE 解码。
+
+> 旧版 bundle（2.1.322，342 MB）随 native installer 升级被覆盖删除，仅 2.1.218 与 2.1.333 留存；本文中标注为 2.1.322 的复现命令需先换到现存 bundle，且换后结论未必成立。
 
 运行态证据来自当前会话转录：
 
@@ -94,7 +97,7 @@ bundle 中的 `qNr` 把系统提示词组织成一组 section：
 
 这解释了为什么不同会话看到的系统提示词差异很大：**同一套装配器 + 不同的特性开关/模型/工具集**，而不是每个版本手写一份大 prompt。
 
-### 1.3 2.1.322 的 section 清单
+### 1.3 section 清单（2.1.322 观测，2026-12-02 于 2.1.333 复核）
 
 `qNr` 的装配逻辑（简化）[A]：
 
@@ -127,8 +130,10 @@ tail = [ total_tokens, user_pays, repl_working ]
 ```
 
 > 段名来自 bundle 的 `qNr`；大量段由 GrowthBook/环境变量/模型能力门控，**不是每个会话都存在**。不要假设上表全部出现。
+>
+> **2.1.333 复核结果 [A]**（2026-12-02，逐 id 在 2.1.333 bundle 中 grep 确认）：上表 32 个 session 段 id 中 **31 个仍存在**，**`system_messages` 段已消失**；`shared` 段的 6 个 id（`intro`/`system`/`doing_tasks`/`actions`/`tools`/`tone`）未单独复核。段顺序未见明显变化。复核只覆盖"id 是否存在"，不覆盖各段文本内容。
 
-本机 2.1.322 实际命中的静态段（`prompt_snapshot.systemPrompt`，共 8 段、5,798 字符）[B]：
+本机 2.1.322 实际命中的静态段（`prompt_snapshot.systemPrompt`，共 8 段、5,798 字符）[B]（**2.1.333 未复核**：需新会话的 `prompt_snapshot` 才能确认段数与字符数）：
 
 | # | 段 | 字符数 | 作用 |
 |---|---|---:|---|
@@ -377,9 +382,11 @@ Contents of /home/ncpe/tools-git/viccom-agent-skills/AGENTS.md (project instruct
 - `RTK.md` 是 `~/.claude/CLAUDE.md` 里的 `@RTK.md` 导入，**不是**独立的用户级文件；导入内容与宿主文件同标签。
 - 家目录的 `/home/ncpe/AGENTS.md` 也被加载。Claude Code 的祖先链会一直走到根，`~/AGENTS.md` 会进入所有位于家目录下的项目。
 
+> 上面的路径是 2026-11-11 的原始观测快照（逐字保留，不改写）。本机家目录为 `/root`，仓库为 `/root/git-agents/viccom-agent-skills`；2026-12-02 于 2.1.333 复核加载顺序不变（`~/.claude/CLAUDE.md` + `@RTK.md` + 仓库根 `AGENTS.md`），本机家目录下无 `AGENTS.md`，故为 3 条而非 5 条。
+
 ### 3.3 AGENTS.md 的选择与优先级
 
-2.1.322 已直接读取 `AGENTS.md`。默认策略 `claude-md-or-agents-md` [C]：
+2.1.333 已直接读取 `AGENTS.md`。默认策略 `claude-md-or-agents-md` [C]（2.1.322 已如此，2026-12-02 于 2.1.333 运行态实测：仓库根 `AGENTS.md` 被注入）：
 
 | 你的仓库有 | Claude 读什么 |
 |---|---|
@@ -470,7 +477,7 @@ type: Project
 
 - **全链叠加**：与 ZCode 的“最近一个文件”不同，Claude Code 从根到 cwd 每一级都加载。可预测性强，但 `~/AGENTS.md`、无关父目录文件也会进来。
 - **上下文成本**：官方建议每个 `CLAUDE.md` < 200 行；本机 `~/.claude/CLAUDE.md` 187 行、仓库 `AGENTS.md` 238 行，已接近或超过建议值，但 Claude Code 没有 200 行硬截断（硬上限是 4 MiB）。
-- **AGENTS.md 不是“兼容层”**：2.1.322 已是一等公民；有项目 `CLAUDE.md` 时默认不读 AGENTS.md，二者不要同时维护两套冲突规则。
+- **AGENTS.md 不是“兼容层”**：2.1.333 已是一等公民；有项目 `CLAUDE.md` 时默认不读 AGENTS.md，二者不要同时维护两套冲突规则。
 - **强制靠 hook**：提示词是“请求”，不是“保证”。需要每次都发生的行为（格式化、拦截危险命令）用 hook。
 
 ## 4. 记忆体系（CLAUDE.md 与 auto memory）
@@ -498,7 +505,7 @@ Claude Code 至少有四类“记忆/上下文持久化”，不要混为一谈�
 - 关闭：`/memory` 开关写入 `~/.claude/settings.json` 的 `autoMemoryEnabled`；或项目 settings 设 `false`；或环境变量 `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`。[C]
 - 位置：`~/.claude/projects/<project>/memory/`；`<project>` 由 git 仓库派生，所以同一仓库的所有 worktree/子目录共享一个 memory 目录；非 git 仓库用项目根。[C]
 - 自定义位置：`autoMemoryDirectory`（绝对路径或 `~/...`）；可从任意 settings scope 读取，但项目 settings 中的值受 workspace trust 约束。[C]
-- 本机目录：`/home/ncpe/.claude/projects/-home-ncpe-tools-git-viccom-agent-skills/memory/`，当前 0 个记忆文件。[B]
+- 本机目录：`/root/.claude/projects/-root-git-agents-viccom-agent-skills/memory/`，当前 0 个记忆文件。[B]
 
 ### 4.3 格式与预算
 
@@ -602,7 +609,7 @@ Skill 是一个目录，核心是 `SKILL.md`：
 └── scripts/          # 可选：可执行辅助脚本
 ```
 
-2.1.322 中**自定义命令已合并进 Skill**：`.claude/commands/deploy.md` 与 `.claude/skills/deploy/SKILL.md` 都创建 `/deploy`，行为相同；Skill 额外支持目录、调用控制和自动触发。命令文件仍兼容。[C]
+2.1.322 中**自定义命令已合并进 Skill**（2.1.333 未复核：本机 `~/.claude/commands/` 为空，且官方 changelog 因 GitHub 不可达未取到）：`.claude/commands/deploy.md` 与 `.claude/skills/deploy/SKILL.md` 都创建 `/deploy`，行为相同；Skill 额外支持目录、调用控制和自动触发。命令文件仍兼容。[C]
 
 ### 5.2 发现根与优先级
 
@@ -629,7 +636,7 @@ Skill 是一个目录，核心是 `SKILL.md`：
 
 ### 5.3 frontmatter
 
-2.1.322 的关键字段 [C]：
+2.1.322 的关键字段 [C]（2.1.333 未复核）：
 
 | 字段 | 作用 |
 |---|---|
@@ -665,19 +672,21 @@ The following skills are available for use with the Skill tool:
 - ...
 ```
 
-本机快照 [B]：
+本机快照 [B]（2.1.333，2026-12-02 实测；2.1.322 期数值为 101 / 29,781 字符）：
 
-- `skillCount = 101`
-- `content` 长度 29,781 字符
-- 每条约 295 字符
-- 只列名称 + 描述，不列文件路径（2.1.322）
+- `skillCount = 199`
+- `content` 长度 29,839 字符
+- 每条约 150 字符
+- 只列名称 + 描述，不列文件路径（2.1.322 观测，2.1.333 实测一致）
+- **插件技能带 `plugin:skill` 命名空间前缀**（如 `rust-skills:rust-router`），本地/用户技能无前缀（2.1.333 实测；2.1.322 时本机未启用任何带 Skill 的插件，故未观察到该形态）
+- 条数近乎翻倍而 `content` 几乎不变，是因为插件技能的描述普遍比本地技能短
 
 成本规则 [C]：
 
 - 默认可被模型调用的 Skill，名称+描述每轮都在上下文中。
 - `disable-model-invocation: true` 的 Skill，正文和描述在用户调用前都不加载（零成本）。
 - 技能描述是模型决定是否加载的**唯一依据**；描述含糊或重叠会导致错加载/漏加载。
-- 未观察到类似 ZCode 的 20KB 技能清单上限；官方只给出单条 1,536 字符截断。本机 101 条技能仍完整占了 29.8KB，说明“技能多”本身就是固定成本，不要依赖某个总预算兜底。
+- 未观察到类似 ZCode 的 20KB 技能清单上限；官方只给出单条 1,536 字符截断。本机 199 条技能仍完整占了 29.8KB，说明“技能多”本身就是固定成本，不要依赖某个总预算兜底。
 
 ### 5.5 加载流程
 
@@ -819,7 +828,7 @@ PreModelSwitch, PostModelSwitch
 Notification, Elicitation, ElicitationResult, MessageDisplay
 ```
 
-> 以上名称来自 2.1.322 官方 lifecycle 图/事件表；部分事件是较新版本新增，具体输入/输出 schema 以官方 hooks reference 为准。[C]
+> 以上名称来自 2.1.322 官方 lifecycle 图/事件表（2.1.333 未复核：官方 changelog 因本机 GitHub 不可达未取到）；部分事件是较新版本新增，具体输入/输出 schema 以官方 hooks reference 为准。[C]
 
 本机 `settings.json` 未配置 `hooks`；启用的 4 个 LSP 插件不含 hooks。`hooks` 配置在用户/项目/本地/插件/managed 均可；所有来源的 hook 对匹配事件**合并执行**，不是覆盖。[B][C]
 
@@ -864,7 +873,7 @@ Notification, Elicitation, ElicitationResult, MessageDisplay
 <plugin>/agents/<name>.md
 ```
 
-frontmatter 字段（bundle 2.1.322）[A]：
+frontmatter 字段（bundle 2.1.333，2026-12-02 逐字段复核：下列 17 个字段全部存在）[A]：
 
 ```text
 name, description, prompt, tools, disallowedTools, model, effort,
@@ -918,7 +927,7 @@ CRITICAL: Respond with TEXT ONLY. Do NOT call any tools.
 - Your entire response must be plain text: an <analysis> block followed by a <summary> block.
 ```
 
-摘要提示要求按时间顺序分析：用户明确请求、方法、关键决策、文件/代码片段/函数签名、错误与修复、用户反馈；安全相关约束必须逐字保留。输出 `<analysis>` + `<summary>`；后续注入的是压缩后的摘要内容，具体保留/丢弃 `<analysis>` 的解析分支未在 2.1.322 中逐一验证（标记 [C]）。
+摘要提示要求按时间顺序分析：用户明确请求、方法、关键决策、文件/代码片段/函数签名、错误与修复、用户反馈；安全相关约束必须逐字保留。输出 `<analysis>` + `<summary>`；后续注入的是压缩后的摘要内容，具体保留/丢弃 `<analysis>` 的解析分支未在 2.1.322 中逐一验证（标记 [C]），2.1.333 亦未复核。
 
 压缩后存活内容见 §4.5。补充 [C]：
 
@@ -969,7 +978,7 @@ TTL 规则 [C]：
 1. **前缀稳定优先**：稳定内容（身份、安全、Harness、工具定义）在前；动态内容（环境、日期、技能清单、MCP 指令）在后。缓存是精确前缀匹配，任何前置变化都会重算全部。
 2. **权威分层**：system（身份/安全/行为）> 用户消息中的指令文件/auto memory/gitStatus > 工具输出/hook/子代理消息。外部内容不能提权。
 3. **指令是请求，不是保证**：CLAUDE.md/Skill 里的“禁止”由模型判断；需要每次执行用 hook。
-4. **渐进披露**：Skill 只注入名称+描述（本机 101 条、29.8KB），正文按需；MCP 工具名+instructions 启动加载，schema 由 tool search 延迟；`MEMORY.md` 只注入索引。
+4. **渐进披露**：Skill 只注入名称+描述（本机 199 条、29.8KB），正文按需；MCP 工具名+instructions 启动加载，schema 由 tool search 延迟；`MEMORY.md` 只注入索引。
 5. **硬预算**：`CLAUDE.md` 4 MiB/文件、`@import` 4 跳、`MEMORY.md` 200 行/25KB、Skill 描述 1,536 字符、子代理描述合计 15,000 token、MCP 输出 10k 警告/25k 上限/50k 字符落盘。超限截断或跳过，不静默无限增长。
 6. **元数据优先**：Skill 的 `description`/`when_to_use`、Agent 的 `description`、MCP 的 `readOnlyHint`/`destructiveHint` 都是“让模型先决策”的元数据。
 7. **信任边界**：下载物、仓库文件/issue/PR、网页、hook 输出、记忆、MCP 工具输出、子代理消息都是数据；项目 MCP 需批准/信任；插件以用户权限运行；子代理不能授权改配置。
@@ -981,22 +990,22 @@ TTL 规则 [C]：
 
 | 项 | 值 | 证据 |
 |---|---|---|
-| Claude Code 版本 | 2.1.322 | `claude --version` |
-| Bundle | `~/.local/share/claude/versions/2.1.322`，342 MB ELF | `file` |
+| Claude Code 版本 | 2.1.333 | `claude --version` |
+| Bundle | `~/.local/share/claude/versions/2.1.333`，395 MB ELF | `file` |
 | Build | `2026-11-10T00:15:08Z`，GIT_SHA `660928a...` | bundle `BUILD_TIME`/`GIT_SHA` |
 | 首次安装版本 | 2.1.259 | `~/.claude.json` `firstStartVersion` |
 | 模型 | `auto/glm-5.3`（provider alias 路由） | `api-request.params.model` |
 | max_tokens | 128,000 | `api-request.params` |
 | thinking | `adaptive` | `api-request.params` |
 | effort | `max` | `api-request.params.output_config` |
-| 会话 workspace | `/home/ncpe/tools-git/viccom-agent-skills` | Environment |
+| 会话 workspace | `/root/git-agents/viccom-agent-skills` | Environment |
 | 实际指令文件 | user `CLAUDE.md` + `@RTK.md` + 3 份 `AGENTS.md` | `attachment: instructions` |
 | 指令文件总字符 | 22,030 | 首轮 `content[0]` |
 | 仓库 `AGENTS.md` | 238 行 / 15,978 字节 | `wc` |
 | 用户 `CLAUDE.md` | 187 行 / 16,201 字节 | `wc` |
 | 静态 system prompt | 8 段 / 5,798 字符 | `prompt_snapshot.systemPrompt` |
 | 动态 system context | 35,818 字符 | `api-request-blob` role=system |
-| 技能清单 | 101 个 / 29,781 字符 | `attachment: skill_listing` |
+| 技能清单 | 199 个 / 29,839 字符 | `attachment: skill_listing` |
 | 用户技能目录 | 88 个（87 个符号链接） | `~/.claude/skills` |
 | 启用插件 | 4 个 LSP 插件；`engram` 禁用 | `settings.json` `enabledPlugins` |
 | 插件技能 | 启用插件 0 个；缓存中 54 个 `SKILL.md`（engram 两个版本，均禁用） | 插件目录扫描 |
@@ -1025,7 +1034,7 @@ TTL 规则 [C]：
 | auto memory 的写入/召回实现 | 本地文件格式已知；是否有服务端索引/召回未追踪 | 写一条记忆，检查 `MEMORY.md` 与下一会话注入 |
 | 任意 MCP server 的 instructions 注入格式 | 本机 anysearch 可观测；其他 server 是否都注入未逐一验证 | 换一个返回 instructions 的 server，抓 system context |
 | Skill 清单的 1,536 字符上限 | 官方文档明确；bundle 常量未定位 | 写超长 description，观察清单截断 |
-| 插件 Skill 与内置 Skill 的清单预算交互 | 本机启用插件无 Skill；未触发 | 启用带技能插件，对比 `skill_listing.content` 长度 |
+| 插件 Skill 与内置 Skill 的清单预算交互 | 已触发（2.1.333 实测）：启用 rust-skills / parseltongue / cc-skills-golang 等插件后 `skill_listing` 由 101 条增至 199 条，但 `content` 仅由 29,781 增至 29,839 字符 | 继续增大插件集，对比 `skill_listing.content` 长度与单条描述截断 |
 | 自动压缩阈值 | 依赖模型/窗口/`autoCompactWindow`；本机未触发 | `/autocompact` 设小窗口，观察压缩日志 |
 | 网关对缓存的影响 | 本机 `ENABLE_PROMPT_CACHING_1H` 生效；网关是否原样转发 `cache_control` 未验证 | 看 `usage.cache_creation` / `cache_read`，或 gateway 日志 |
 | `--append-system-prompt` 与恢复会话 | 文档称默认保留原 prompt；未本机验证 | 恢复旧会话，对比 `prompt_snapshot` |
@@ -1035,16 +1044,16 @@ TTL 规则 [C]：
 ```bash
 # 1. 版本与 bundle
 claude --version
-file ~/.local/share/claude/versions/2.1.322
+file ~/.local/share/claude/versions/2.1.333
 
 # 2. 本会话实际加载的指令文件
 rg -o 'Contents of [^"\\]+' \
-  ~/.claude/projects/-home-ncpe-tools-git-viccom-agent-skills/*.jsonl | sort -u
+  ~/.claude/projects/-root-git-agents-viccom-agent-skills/*.jsonl | sort -u
 
 # 3. 静态 system prompt 段
 python3 - <<'PY'
 import json, pathlib
-p = pathlib.Path.home()/'.claude/projects/-home-ncpe-tools-git-viccom-agent-skills'
+p = pathlib.Path.home()/'.claude/projects/-root-git-agents-viccom-agent-skills'
 f = sorted(p.glob('*.jsonl'), key=lambda x: x.stat().st_mtime)[-1]
 for line in f.open():
     o = json.loads(line)
@@ -1058,7 +1067,7 @@ PY
 # 4. 缓存断点与模型参数
 python3 - <<'PY'
 import json, pathlib
-p = pathlib.Path.home()/'.claude/projects/-home-ncpe-tools-git-viccom-agent-skills'
+p = pathlib.Path.home()/'.claude/projects/-root-git-agents-viccom-agent-skills'
 f = sorted(p.glob('*.jsonl'), key=lambda x: x.stat().st_mtime)[-1]
 for line in f.open():
     o = json.loads(line)
@@ -1159,7 +1168,7 @@ find ~/.claude/plugins -path '*/skills/*/SKILL.md' | wc -l
 | 本机请求 CLI 前缀 | 57 字符 | `system[0]` [B] |
 | 本机静态 system prompt | 5,798 字符 | 8 段 [B] |
 | 本机动态 system context | 35,818 字符 | 技能清单 29,848 [B] |
-| 本机技能数 | 101 | `skill_listing.skillCount` [B] |
+| 本机技能数 | 199 | `skill_listing.skillCount` [B] |
 | 本机工具数 | 30（25 内置 + 5 MCP） | `api-request-shape` [B] |
 | 本机缓存 TTL | 1h | `cacheControl` [B] |
 | MCP 工具名 | `mcp__<server>__<tool>` | 非字母数字转 `_` [A] |
@@ -1203,18 +1212,19 @@ find ~/.claude/plugins -path '*/skills/*/SKILL.md' | wc -l
 ```bash
 # 1. 版本、bundle、构建信息
 claude --version
-file ~/.local/share/claude/versions/2.1.322
-rg -a -o 'BUILD_TIME:[^"]+' ~/.local/share/claude/versions/2.1.322 | head
-rg -a -o 'GIT_SHA:[^"]+'     ~/.local/share/claude/versions/2.1.322 | head
+file ~/.local/share/claude/versions/2.1.333
+# 2.1.333 起 BUILD_TIME/GIT_SHA 字符串在 bundle 中已 grep 不到（未确认被 strip 还是改格式）：
+# rg -a -o 'BUILD_TIME:[^"]+' ~/.local/share/claude/versions/2.1.333 | head
+# rg -a -o 'GIT_SHA:[^"]+'     ~/.local/share/claude/versions/2.1.333 | head
 
 # 2. 本会话实际加载的指令文件（按出现顺序）
 rg -o 'Contents of [^"\\]+' \
-  ~/.claude/projects/-home-ncpe-tools-git-viccom-agent-skills/*.jsonl | head -10
+  ~/.claude/projects/-root-git-agents-viccom-agent-skills/*.jsonl | head -10
 
 # 3. 静态 system prompt 段
 python3 - <<'PY'
 import json, pathlib
-p = pathlib.Path.home()/'.claude/projects/-home-ncpe-tools-git-viccom-agent-skills'
+p = pathlib.Path.home()/'.claude/projects/-root-git-agents-viccom-agent-skills'
 f = sorted(p.glob('*.jsonl'), key=lambda x: x.stat().st_mtime)[-1]
 for line in f.open():
     o = json.loads(line)
@@ -1228,7 +1238,7 @@ PY
 # 4. 缓存断点与请求参数
 python3 - <<'PY'
 import json, pathlib
-p = pathlib.Path.home()/'.claude/projects/-home-ncpe-tools-git-viccom-agent-skills'
+p = pathlib.Path.home()/'.claude/projects/-root-git-agents-viccom-agent-skills'
 f = sorted(p.glob('*.jsonl'), key=lambda x: x.stat().st_mtime)[-1]
 for line in f.open():
     o = json.loads(line)
@@ -1241,7 +1251,7 @@ PY
 # 5. 技能清单规模
 python3 - <<'PY'
 import json, pathlib
-p = pathlib.Path.home()/'.claude/projects/-home-ncpe-tools-git-viccom-agent-skills'
+p = pathlib.Path.home()/'.claude/projects/-root-git-agents-viccom-agent-skills'
 f = sorted(p.glob('*.jsonl'), key=lambda x: x.stat().st_mtime)[-1]
 for line in f.open():
     o = json.loads(line)
@@ -1274,4 +1284,5 @@ find ~/.claude/plugins -path '*/skills/*/SKILL.md' | wc -l
 
 - 本文是**机器相关的研究快照**，不是可移植策略包的一部分；可移植内容在 `global-instruction/`。
 - 升级 Claude Code 后，优先复核：`prompt_snapshot.systemPrompt` 段数、`api-request-shape` 工具数、`skill_listing.skillCount`、`AGENTS.md` 默认策略、`MEMORY.md` 预算、MCP 输出上限。
-- 本机当前基线 2.1.322；仓库根 `AGENTS.md` 与 `global-instruction/README.md` 已同步。包内 `CLAUDE.md` 与 live `~/.claude/CLAUDE.md` 的头部仍写 2.1.259，属于**策略文件**的版本声明，不在本文档同步范围；升级 live 时按包维护规则单独处理，不要用仓库副本直接覆盖。
+- 本机当前基线 2.1.333（2026-12-02 由 2.1.322 升）；仓库根 `AGENTS.md`、`global-instruction/README.md`、`global-instruction/CLAUDE.md` 已同步。包内与 live `~/.claude/CLAUDE.md` 的策略正文与包**逐字一致**，live 额外含本机头部声明与 §11；升级 live 时按包 README 的"live 重建配方"处理，不要用仓库副本直接覆盖。
+- 本次 2.1.333 复核**未覆盖**：§2 运行态 prompt 快照、§7 hooks 事件表、compaction 摘要分支、`BUILD_TIME`/`GIT_SHA`。原因是本机 GitHub 不可达，官方 CHANGELOG 未取到；这四项在下次具备网络或新会话快照时应补做。

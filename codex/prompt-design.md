@@ -185,7 +185,7 @@ render_diff(previous) -> (new_snapshot, updates)
 
 ### 1.6 与 ZCode / Claude Code 的关键差异
 
-| 维度 | Codex 0.167.1 | ZCode 3.17.2 | Claude Code 2.1.322 |
+| 维度 | Codex 0.167.1 | ZCode 3.17.2 | Claude Code 2.1.333 |
 |---|---|---|---|
 | 身份/base prompt | 模型目录的 `base_instructions` / `model_messages.instructions_template` | bundle 内固定身份段 | bundle 内固定 section + 模型 traits |
 | 指令文件 | `AGENTS.md`，项目根→cwd 逐目录拼接 | 全局 + 最近一个 workspace `AGENTS.md` | 祖先链 `CLAUDE.md`/`AGENTS.md` 全链 + 子目录懒加载 |

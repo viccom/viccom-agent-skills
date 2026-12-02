@@ -1,9 +1,12 @@
 # Claude Code 自定义 Provider 与高权限 Shell
 
-> 版本基线：Claude Code **2.1.322**（本机 `/home/ncpe/.local/bin/claude`）
-> 调研日期：2026-11-11
+> 版本基线：Claude Code **2.1.333**（本机 `/root/.local/bin/claude`）
+> 调研日期：2026-11-11（原始）；2026-12-02 版本复核（2.1.322 → 2.1.333）
 > 适用范围：本机 Claude Code、`ANTHROPIC_BASE_URL` 指向的 Anthropic 兼容网关、`~/.claude/settings.json` 中的 `env` 块。
 > 本文是版本/机器相关说明，**不属于** [`global-instruction/`](global-instruction/README.md) 可移植包。
+>
+> 2026-12-02 复核范围：在 2.1.333 bundle 层复核了 `ANTHROPIC_BASE_URL` / `ANTHROPIC_AUTH_TOKEN` / `ANTHROPIC_SMALL_FAST_MODEL` / `ANTHROPIC_DEFAULT_HAIKU_MODEL` / `--dangerously-skip-permissions` 的存在性，以及 `--permission-mode` 的可选值（`acceptEdits` / `auto` / `bypassPermissions` / `default` / `dontAsk` / `plan`）；`ANTHROPIC_REASONING_MODEL` 与 `ANTHROPIC_BETA_HEADER` 仍未在 bundle 中找到（下文 [D] 结论不变）。**未复核**：环境变量优先级顺序、`claudex` 的 root/sudo 拒绝行为、`--restricted` 对 bypass 的拒绝——这些为 2.1.322 的运行时实测（[B]），需在新版本上重跑方可确认。
+> 上游 2.1.334 已于 2026-12-01 发布，但本机 `claude update` 因 `downloads.claude.ai` 返回 403 未能升级，**当前运行版本仍为 2.1.333**。
 
 本文回答三件事：
 
@@ -19,7 +22,7 @@
 
 | 标记 | 含义 | 来源 |
 |---|---|---|
-| **[A]** | 本机安装物直接确认 | Claude Code 2.1.322 可执行文件中的环境变量解析与权限检查 |
+| **[A]** | 本机安装物直接确认 | Claude Code 2.1.333 可执行文件中的环境变量名与权限参数**存在性**（行为解析未在 2.1.333 复测） |
 | **[B]** | 本机运行态确认 | `claude --help`、`~/.claude/settings.json`、`~/.zshrc` / `~/.bashrc` |
 | **[C]** | 官方文档/通用协议约定 | Anthropic Messages API、Claude Code 设置文档 |
 | **[D]** | 未验证/网关约定 | 具体网关是否接受某些变量、模型别名如何映射 |
@@ -51,7 +54,7 @@ Claude Code 的自定义接入主要靠环境变量：
 - **`ANTHROPIC_BASE_URL` 决定请求发往哪里**；不设置时走 Anthropic 官方。
 - **`ANTHROPIC_AUTH_TOKEN` 以 `Authorization: Bearer <token>` 发送**；`ANTHROPIC_API_KEY` 走 `x-api-key` 语义。[A]
 - **模型别名 `opus` / `sonnet` / `haiku` 会被 `ANTHROPIC_DEFAULT_*_MODEL` 覆盖**，因此可以在不修改 `model` 的情况下把别名映射到第三方模型。[A]
-- **`settings.json` 的 `env` 块在启动时注入进程环境**；`--settings` 的 `env` 会覆盖同名 shell 变量（实测 2.1.322）。[B]
+- **`settings.json` 的 `env` 块在启动时注入进程环境**；`--settings` 的 `env` 会覆盖同名 shell 变量（2.1.322 运行态实测，2.1.333 未复测）。[B]
 
 ## 2. 自定义 Provider 配置
 
@@ -86,7 +89,7 @@ chmod 600 ~/.claude/settings.json
 | `ANTHROPIC_DEFAULT_OPUS_MODEL` | `opus` 别名映射 | `/model opus` 时使用 |
 | `ANTHROPIC_DEFAULT_SONNET_MODEL` | `sonnet` 别名映射 | `/model sonnet` 时使用 |
 | `ANTHROPIC_DEFAULT_HAIKU_MODEL` | `haiku` 别名映射 | 后台小任务/快速模型 |
-| `ANTHROPIC_SMALL_FAST_MODEL` | 旧的快速模型变量 | 仍被 2.1.322 读取；新配置优先用 `ANTHROPIC_DEFAULT_HAIKU_MODEL` |
+| `ANTHROPIC_SMALL_FAST_MODEL` | 旧的快速模型变量 | 仍被 2.1.333 读取；新配置优先用 `ANTHROPIC_DEFAULT_HAIKU_MODEL` |
 | `ANTHROPIC_DEFAULT_*_MODEL_NAME` | 别名显示名 | 只影响 UI 显示，不改变请求模型 |
 | `ANTHROPIC_DEFAULT_*_MODEL_SUPPORTED_CAPABILITIES` | 声明别名模型能力 | 网关模型需要显式能力声明时使用 |
 | `CLAUDE_CODE_MAX_CONTEXT_TOKENS` | 覆盖上下文窗口 | 主要对未知模型生效；已知模型有自己的窗口表 |
@@ -133,7 +136,7 @@ chmod 600 ~/.claude/settings.json
 | `sonnet` | `auto/glm-5.3` |
 | `haiku` | `auto/minimax-m3.1-flash` |
 
-> 本机还设置了 `ANTHROPIC_REASONING_MODEL` 与 `ANTHROPIC_BETA_HEADER`。在本机 2.1.322 可执行文件中用字符串检索**未找到**这两个名字，因此更可能是网关侧约定，而不是 Claude Code 官方开关。实际是否生效取决于网关；不要把依赖它们的配置当成可移植方案。[D]
+> 本机还设置了 `ANTHROPIC_REASONING_MODEL` 与 `ANTHROPIC_BETA_HEADER`。在本机 2.1.333 可执行文件中用字符串检索**未找到**这两个名字，因此更可能是网关侧约定，而不是 Claude Code 官方开关。实际是否生效取决于网关；不要把依赖它们的配置当成可移植方案。[D]
 
 ### 2.4 模型切换
 
@@ -172,7 +175,7 @@ claude --settings '{"env":{"ANTHROPIC_MODEL":"auto/glm-5.3"}}'
 
 ### 2.6 环境变量优先级
 
-实测 2.1.322 的生效顺序（从高到低）：
+2.1.322 运行态实测的生效顺序（从高到低；2.1.333 未复测）：
 
 ```text
 --settings 的 env
@@ -313,7 +316,7 @@ PY
 
 ### 5.1 认证头
 
-Claude Code 2.1.322 的行为：
+Claude Code 2.1.322 实测的行为（2.1.333 未复测）：
 
 ```text
 ANTHROPIC_AUTH_TOKEN  → Authorization: Bearer <token>
@@ -337,7 +340,7 @@ ANTHROPIC_API_KEY     → x-api-key 语义
 
 ### 6.1 权限模式
 
-Claude Code 2.1.322 的 `--permission-mode` 可选值：[B]
+Claude Code 的 `--permission-mode` 可选值：[A]（2026-12-02 于 2.1.333 bundle 层确认 `acceptEdits` / `auto` / `bypassPermissions` / `default` / `dontAsk` / `plan` 六个值均存在；2.1.322 为运行态实测 [B]）
 
 | 模式 | 行为 |
 |---|---|
@@ -467,5 +470,5 @@ claude doctor
 
 ## 8. 相关文档
 
-- [`prompt-design.md`](prompt-design.md)：Claude Code 2.1.322 的请求分层、CLAUDE.md/AGENTS.md/rules、auto memory、Skill、MCP、Hooks、Plugins、Subagents、Compaction 与缓存。
+- [`prompt-design.md`](prompt-design.md)：Claude Code 2.1.333 的请求分层、CLAUDE.md/AGENTS.md/rules、auto memory、Skill、MCP、Hooks、Plugins、Subagents、Compaction 与缓存。
 - [`global-instruction/README.md`](global-instruction/README.md)：可移植全局指令包的安装与放置矩阵。

@@ -5,7 +5,10 @@
 
 # Basic Information
 name: html-slides
-description: ">"
+description: >
+  Create interactive HTML presentations with reveal.js, with animations, code
+  highlighting, transitions and speaker notes. Use when the user asks for a
+  web-based slide deck or presentation.
 version: "1.0"
 author: claude-office-skills
 license: MIT

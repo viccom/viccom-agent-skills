@@ -29,7 +29,7 @@
 >
 > 📖 ZCode 提示词体系设计见 [`zcode/prompt-design.md`](zcode/prompt-design.md)：内置提示词、指令文件、记忆、Skill、MCP 的分层与预算，以及 harness 映射与指令放置矩阵。
 >
-> 📖 Claude Code 提示词体系设计见 [`claude-code/prompt-design.md`](claude-code/prompt-design.md)：2.1.322 的请求分层、内置提示词、CLAUDE.md/AGENTS.md/rules、auto memory、Skill、MCP、Hooks、Plugins、Subagents、Compaction 与缓存，并附本机快照与复现命令。
+> 📖 Claude Code 提示词体系设计见 [`claude-code/prompt-design.md`](claude-code/prompt-design.md)：2.1.333 的请求分层、内置提示词、CLAUDE.md/AGENTS.md/rules、auto memory、Skill、MCP、Hooks、Plugins、Subagents、Compaction 与缓存，并附本机快照与复现命令。
 >
 > 📖 Codex 提示词体系设计见 [`codex/prompt-design.md`](codex/prompt-design.md)：0.167.1 的模型 base instructions、WorldState 增量上下文、AGENTS.md、Skill、MCP、Hooks、Plugins、Subagents、Memories、Compaction 与 Prompt Caching，并附本机快照与复现命令。
 >
@@ -187,7 +187,7 @@ It also contains [`codex/global-instruction/`](codex/global-instruction/) — a 
 
 See [`zcode/prompt-design.md`](zcode/prompt-design.md) for the ZCode prompt architecture: built-in prompts, instruction-file discovery, memory, skills, MCP, hooks, plugins, subagents and compaction, plus a harness mapping and instruction-placement matrix.
 
-See [`claude-code/prompt-design.md`](claude-code/prompt-design.md) for the Claude Code 2.1.322 prompt architecture: request layers, built-in prompts, CLAUDE.md/AGENTS.md/rules discovery, auto memory, skills, MCP, hooks, plugins, subagents, compaction and caching, with a machine snapshot and reproduction commands.
+See [`claude-code/prompt-design.md`](claude-code/prompt-design.md) for the Claude Code 2.1.333 prompt architecture: request layers, built-in prompts, CLAUDE.md/AGENTS.md/rules discovery, auto memory, skills, MCP, hooks, plugins, subagents, compaction and caching, with a machine snapshot and reproduction commands.
 
 See [`codex/prompt-design.md`](codex/prompt-design.md) for the Codex 0.167.1 prompt architecture: model-owned base instructions, incremental WorldState context, AGENTS.md, skills, MCP, hooks, plugins, subagents, memories, compaction and prompt caching, with a machine snapshot and reproduction commands.
 

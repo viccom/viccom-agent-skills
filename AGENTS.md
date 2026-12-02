@@ -29,7 +29,7 @@ viccom-agent-skills/
 │       ├── guides/                        # 工作流/反理性化/skill 编写/交叉编译/镜像/编译资源/坑
 │       └── archive/                       # 原始机器记忆快照（非可移植）
 ├── claude-code/         # Claude Code 提示词体系文档与可移植全局指令
-│   ├── prompt-design.md # Claude Code 2.1.322 提示词体系设计（版本相关，非可移植）
+│   ├── prompt-design.md # Claude Code 2.1.333 提示词体系设计（版本相关，非可移植）
 │   ├── custom-provider-and-privileged-shell.md  # 自定义接入与高权限 shell（机器相关，非可移植）
 │   └── global-instruction/
 │       ├── CLAUDE.md                      # 可移植策略（本机 live 是适配版，勿覆盖）
@@ -94,7 +94,7 @@ viccom-agent-skills/
 
 ## Claude Code 提示词体系文档
 
-[`claude-code/prompt-design.md`](claude-code/prompt-design.md) 记录本机 Claude Code 2.1.322 的提示词装配：内置提示词、`CLAUDE.md`/`AGENTS.md`/rules 发现规则、auto memory、Skill、MCP、Hooks、Plugins、Subagents、Compaction 与 Prompt Caching，并给出本机请求快照、harness 映射、常量与复现命令。文档区分已确认/推断/未知；版本相关、机器相关，不属于可移植包。
+[`claude-code/prompt-design.md`](claude-code/prompt-design.md) 记录本机 Claude Code 2.1.333 的提示词装配：内置提示词、`CLAUDE.md`/`AGENTS.md`/rules 发现规则、auto memory、Skill、MCP、Hooks、Plugins、Subagents、Compaction 与 Prompt Caching，并给出本机请求快照、harness 映射、常量与复现命令。文档区分已确认/推断/未知；版本相关、机器相关，不属于可移植包。
 
 ## Claude Code 全局指令与模板
 
@@ -111,7 +111,7 @@ viccom-agent-skills/
 维护规则：
 
 - **本机 live 文件是适配版**：`~/.claude/CLAUDE.md` = 包 §0-§10（逐字一致）+ 本机头部声明 + §11 本机适配（`@RTK.md` import、编码团队情况、工作环境、落地物路径、Agent Comms）。**不要用仓库副本直接覆盖 live 文件**；改全局策略先改包，再同步 live 的 §0-§10。
-- **基线 Claude Code 2.1.322**（本机当前；包最低验证版本仍为 2.1.259）：2.1.322 已直读 `AGENTS.md`（2.1.277+），并有 `/doctor prompt-audit`（2.1.283+）。仓库根 `AGENTS.md` 会被注入，可能与项目 `CLAUDE.md` 叠加；改动指令布局时按 [`claude-code/prompt-design.md`](claude-code/prompt-design.md) §3 复核。
+- **基线 Claude Code 2.1.333**（本机当前运行且已复核；上游 2.1.334 已于 2026-12-01 发布，但本机 `claude update` 因 `downloads.claude.ai` 403 未能升级，基线不取未验证版本；包最低验证版本仍为 2.1.259）：2.1.333 已直读 `AGENTS.md`（2.1.277+），并有 `/doctor prompt-audit`（2.1.283+）。仓库根 `AGENTS.md` 会被注入，可能与项目 `CLAUDE.md` 叠加；改动指令布局时按 [`claude-code/prompt-design.md`](claude-code/prompt-design.md) §3 复核。
 - Claude Code 加载机制与 ZCode 不同：cwd 到根**全链拼接**、子目录懒加载、`CLAUDE.local.md`、`~/.claude/rules/`（含 `paths:`）、auto memory 每仓库目录——放置规则见包 `README.md`，不要照搬 zcode 的"最近一个"结论。
 - 机器事实与技能路由放本机 `machine-profile.md` / `skill-routing.md`，不进包；`~/.claude/skill-routing.md` 与 `~/.zcode/skill-routing.md` 按宿主各自维护。
 - 改动本包后跑 `bash claude-code/global-instruction/validate.sh`。
@@ -125,7 +125,7 @@ viccom-agent-skills/
 
 [`codex/custom-provider-and-privileged-shell.md`](codex/custom-provider-and-privileged-shell.md) 记录 Codex 的非官方 API 接入：`[model_providers.*]`、`base_url`/`env_key`/`wire_api`、`model_catalog_json` 目录字段、本机模型列表、验证与故障排查，以及 `codexx`（`--dangerously-bypass-approvals-and-sandbox`）别名能做什么、不能保证什么。含脱敏本机配置，不含 token；版本/机器相关，不属于可移植包。
 
-[`claude-code/custom-provider-and-privileged-shell.md`](claude-code/custom-provider-and-privileged-shell.md) 记录 Claude Code 2.1.322 的 Anthropic 兼容网关接入：`ANTHROPIC_BASE_URL`/`ANTHROPIC_AUTH_TOKEN`、模型别名映射、上下文/推理/超时变量、本机实测的环境变量优先级，以及 `claudex`（`--dangerously-skip-permissions`）的边界（root/sudo 会被拒绝、`--restricted` 会拒绝 bypass）。含脱敏配置，不含 token。
+[`claude-code/custom-provider-and-privileged-shell.md`](claude-code/custom-provider-and-privileged-shell.md) 记录 Claude Code 2.1.333 的 Anthropic 兼容网关接入：`ANTHROPIC_BASE_URL`/`ANTHROPIC_AUTH_TOKEN`、模型别名映射、上下文/推理/超时变量、本机实测的环境变量优先级，以及 `claudex`（`--dangerously-skip-permissions`）的边界（root/sudo 会被拒绝、`--restricted` 会拒绝 bypass）。含脱敏配置，不含 token。
 
 两篇文档都记录了会话历史（Codex rollout / Claude JSONL）可能落明文凭据的风险、检测脚本与轮换/清理顺序。
 

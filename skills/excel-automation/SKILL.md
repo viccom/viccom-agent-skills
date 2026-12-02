@@ -5,7 +5,10 @@
 
 # Basic Information
 name: excel-automation
-description: ">"
+description: >
+  Automate live Excel via xlwings: drive open workbooks, execute VBA, update
+  dashboards and build reports. Use when the user asks to manipulate .xlsx
+  spreadsheets programmatically.
 version: "1.0"
 author: claude-office-skills
 license: MIT

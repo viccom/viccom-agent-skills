@@ -2,7 +2,7 @@
 
 本目录是一套**可移植**的 Claude Code 全局指令包：策略、模板与指南分开，复制到其他电脑时只取需要的部分。
 
-- 包最低验证版本 Claude Code 2.1.259；当前维护基线 2.1.322。`AGENTS.md` 直读需 ≥2.1.277、`/doctor prompt-audit` 需 ≥2.1.283（本包不依赖这两项）。2.1.322 默认 `claude-md-or-agents-md`：cwd/祖先无 `CLAUDE.md`/`CLAUDE.local.md` 时读 `AGENTS.md`，有则只读 CLAUDE.md 系；本仓库（viccom-agent-skills）无项目 `CLAUDE.md`，所以根 `AGENTS.md` 会被注入。完整说明见仓库 `claude-code/prompt-design.md` §3（不在本包内，复制后不可用）。
+- 包最低验证版本 Claude Code 2.1.259；当前维护基线 2.1.333。`AGENTS.md` 直读需 ≥2.1.277、`/doctor prompt-audit` 需 ≥2.1.283（本包不依赖这两项）。2.1.333 默认 `claude-md-or-agents-md`：cwd/祖先无 `CLAUDE.md`/`CLAUDE.local.md` 时读 `AGENTS.md`，有则只读 CLAUDE.md 系；本仓库（viccom-agent-skills）无项目 `CLAUDE.md`，所以根 `AGENTS.md` 会被注入。完整说明见仓库 `claude-code/prompt-design.md` §3（不在本包内，复制后不可用）。
 - 不依赖 MCP、记忆服务；不含 token、API key、密码。
 - `~/.claude` 指 Claude Code 用户配置目录；Windows 通常为 `%USERPROFILE%\.claude`。
 - 安装命令以 Linux/macOS（或 WSL/Git Bash）为例；`validate.sh`、`env-check.example.sh`、`quality.just` 依赖 Bash/just。

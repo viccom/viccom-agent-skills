@@ -6,10 +6,10 @@
 |---|---|---|
 | `code-review-skill` | 无 | 232 行 + 42 个参考文件，内容完整 |
 | `code-reviewer` | 无 | 130 行；与 `code-review-skill`、`open-code-review` 功能重叠 |
-| `excel-automation` | frontmatter 自称 claude-office-skills（MIT），上游 URL 未记录 | xlwings 操作手册；需 Python 包 `xlwings`（Linux 上还依赖 LibreOffice），本机未装 |
+| `excel-automation` | frontmatter 自称 claude-office-skills（MIT），上游 URL 未记录 | xlwings 操作手册；需 Python 包 `xlwings`（Linux 上还依赖 LibreOffice），本机未装；2026-12-02 已修 frontmatter `description`（原为字面量 `">"`） |
 | `find-skills` | 正文提到 `vercel-labs/agent-skills`、`ComposioHQ/awesome-claude-skills` | 134 行；用于发现/安装其他技能 |
 | `hallmark` | 无 | 559 行 + 112 个文件；引用 `../../site/css/tokens.css`、`../../docs/recipes.md`、`../../docs/study-examples.md` 三个缺失文件 |
-| `html-slides` | 同 `excel-automation`（claude-office-skills / MIT，URL 未记录） | frontmatter `description: ">"` 畸形（技能清单因此不显示描述）；HTML 演示文稿生成手册 |
+| `html-slides` | 同 `excel-automation`（claude-office-skills / MIT，URL 未记录） | HTML 演示文稿生成手册（reveal.js）；2026-12-02 已修 frontmatter `description`（原为字面量 `">"`，导致技能清单不显示描述） |
 | `image-manipulation-image-magick` | 无 | 253 行；ImageMagick 操作手册 |
 | `m01-ownership` | 疑似 actionbook/rust-skills（该仓库未声明 license） | 135 行 + 7 个文件 |
 | `m06-error-handling` | 同上 | 167 行 + 5 个文件 |
@@ -26,6 +26,7 @@
 
 ## 维护约定
 
-- 这 19 个技能保持原样，不做内容改写；`hallmark` 与 `software-architecture-design` 的悬空引用、`html-slides` 的畸形 description 属已知问题。
+- 这 19 个技能保持原样，不做内容改写；`hallmark` 与 `software-architecture-design` 的悬空引用属已知问题。
+- **唯一的例外**：`html-slides` 与 `excel-automation` 的 frontmatter `description` 原为字面量 `">"`（不是 YAML 块标量），导致技能清单不显示描述、Agent 无法判断加载时机；2026-12-02 按 `skills/<name>/SKILL.md` 的 `ruff` 先例改为折叠块标量并补写实际描述，**正文未改**。
 - 若将来找到明确上游与许可，请把它们移入 `third-party/SOURCES.md` 并补充 LICENSE。
 - 新增来源/许可不明的技能需仓库所有者再次明确授权。
