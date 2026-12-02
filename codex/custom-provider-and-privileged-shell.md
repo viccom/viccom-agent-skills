@@ -469,13 +469,20 @@ codex --dangerously-bypass-approvals-and-sandbox
 
 `--approve-for-me` 不是“全放开”：它把审批请求路由到自动审查，并使用 `workspace-write` sandbox。[B]
 
-### 6.2 本机别名
+### 6.2 别名定义
 
-本机 `~/.zshrc` 与 `~/.bashrc`：
+本机 `~/.zshrc` 与 `~/.bashrc` 实际只有 `claudex`：
+
+```bash
+alias claudex='claude --dangerously-skip-permissions'
+```
+
+`codexx` **本机未安装**（2026-12-02 核对：`~/.zshrc`、`~/.bashrc`、二者的历史备份，以及 `~/.local/bin/codexx` 均无该别名或 wrapper）。需要时按 §6.4 的 wrapper 形式创建——wrapper 比 alias 通用，见 §6.3 关于别名的局限。
+
+参考定义（未在本机启用）：
 
 ```bash
 alias codexx='codex --dangerously-bypass-approvals-and-sandbox'
-alias claudex='claude --dangerously-skip-permissions'
 ```
 
 用法：
@@ -508,6 +515,8 @@ exec codex --dangerously-bypass-approvals-and-sandbox "$@"
 SH
 chmod +x ~/.local/bin/codexx
 ```
+
+> 本机截至 2026-12-02 **未创建**该 wrapper；上面的命令是待执行的参考步骤。
 
 确认 `~/.local/bin` 在 PATH 中：
 
