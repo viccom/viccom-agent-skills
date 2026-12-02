@@ -15,4 +15,7 @@ api_key_id
 *.key
 .env
 
+# 本机快照与环境值（真实路径、端口、网关/模型映射等）——不入库，规则见 AGENTS.md「文档里的环境信息」
+local/
+
 .DS_Store

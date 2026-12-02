@@ -2,7 +2,7 @@
 
 > 版本基线：Codex CLI **0.167.1**（源码 tag `rust-v0.167.1`，commit `0a94398f...`）
 > 调研日期：2026-11-11
-> 适用范围：本机 Codex CLI、`wire_api = "responses"` 的 OpenAI 兼容网关、`model_catalog_json` 自定义模型目录。
+> 适用范围：Codex CLI、`wire_api = "responses"` 的 OpenAI 兼容网关、`model_catalog_json` 自定义模型目录。
 > 本文是版本/机器相关说明，**不属于** [`global-instruction/`](global-instruction/README.md) 可移植包。
 
 本文回答三件事：
@@ -13,7 +13,7 @@
 
 文中不包含任何真实 token。本机实际接入点、密钥变量名和模型列表见 `~/.codex/config.toml`、`~/.codex/models_catalog.json` 与 `~/.codex/machine-profile.md`。
 
-> ⚠️ **会话 rollout 可能记录明文凭据。** 本机核对时发现 `~/.codex/sessions/**/rollout-*.jsonl` 至少有一个文件包含 `MAGPIE_API_KEY`（来自工具读取 `~/.claude/settings.json` 的输出）。rollout 是 Codex 的审计/恢复层，默认不会自动重新注入模型，但仍会随备份、同步、共享目录扩散。处理方式见 §4.4。
+> ⚠️ **会话 rollout 可能记录明文凭据。** 实际核对中出现过：`~/.codex/sessions/**/rollout-*.jsonl` 里有文件包含 API key 明文（来自工具读取其他 agent 的配置文件——如 `~/.claude/settings.json`——的输出）。rollout 是 Codex 的审计/恢复层，默认不会自动重新注入模型，但仍会随备份、同步、共享目录扩散。处理方式见 §4.4。
 
 ## 0. 证据等级
 
@@ -68,7 +68,7 @@ model_context_window = 1000000
 
 [model_providers.<provider-id>]
 name = "<display-name>"
-base_url = "http://127.0.0.1:3425/v1"
+base_url = "http://127.0.0.1:<port>/v1"
 env_key = "<ENV_VAR_NAME>"
 wire_api = "responses"
 ```
@@ -76,7 +76,7 @@ wire_api = "responses"
 对应环境变量：
 
 ```bash
-# 写入 Codex shell 实际读取的启动文件；本机非交互 zsh 读 ~/.zshenv
+# 写入 Codex 的 shell 实际读取的启动文件（非交互 zsh 只读 ~/.zshenv）
 export <ENV_VAR_NAME>='<redacted>'
 ```
 
@@ -111,42 +111,39 @@ experimental_bearer_token = "<token>"
 
 `model_providers` 中不能覆盖内置 provider ID：`openai`、`amazon-bedrock`、`amazon-bedrock-runtime`、`gcp`、`ollama`、`lmstudio`；自定义请用新 ID。[A]
 
-### 2.3 本机示例（已脱敏）
+### 2.3 接入示例（占位符）
 
-本机使用本地 magpie 网关：
+本地网关加一个备用网关的典型写法。provider id、端口、环境变量名和模型 slug 都是机器值，换成自己的：
 
 ```toml
-model = "auto/deepseek-v4.1-flash"
-model_provider = "magpie"
-model_context_window = 1000000
+model = "<model-slug>"
+model_provider = "<provider-id>"
+model_context_window = <ctx-tokens>
 model_catalog_json = "~/.codex/models_catalog.json"   # TOML 不展开 ~，但 Codex 会展开；建议写绝对路径
 
-[model_providers.magpie]
-name = "magpie"
-base_url = "http://127.0.0.1:3425/v1"
-env_key = "MAGPIE_API_KEY"
+[model_providers.<provider-id>]
+name = "<display-name>"
+base_url = "http://127.0.0.1:<port>/v1"
+env_key = "<ENV_VAR_NAME>"
 wire_api = "responses"
 
 # 备用网关
-[model_providers.ccswitch]
-name = "ccswitch"
-base_url = "http://127.0.0.1:51180/v1"
-env_key = "OPENAI_API_KEY"
+[model_providers.<backup-provider-id>]
+name = "<backup-display-name>"
+base_url = "http://127.0.0.1:<port>/v1"
+env_key = "<ENV_VAR_NAME>"
 wire_api = "responses"
 ```
 
-本机可用模型：
+本机有哪些模型、各自的上下文与推理档位属于机器值，不入库；现查：
 
-| slug | 显示名 | 上下文 | 默认推理档 | 可选推理档 |
-|---|---|---:|---|---|
-| `auto/deepseek-v4.1-flash` | DSF · DeepSeek V4.1 Flash | 1,000,000 | `high` | `low` / `high` / `max` |
-| `auto/glm-5.3-flash` | GLM-5.3-Flash | 1,000,000 | `high` | `high` / `max` |
-| `auto/glm-5.3` | GLM-5.3 | 1,000,000 | `high` | `low` / `high` / `max` |
-| `auto/minimax-m3.1-flash` | MiniMax-M3.1-Flash | 1,000,000 | `high` | `low` / `medium` / `high` / `xhigh` / `max` |
+```bash
+codex debug models | jq -r '(.models // .)[] | [.slug, .display_name, .context_window, .default_reasoning_level, (.supported_reasoning_levels|map(.effort)|join(","))] | @tsv'
+```
 
-推理档位因模型而异；实际以 `codex debug models` 输出为准。
+推理档位因模型而异；以这条命令的输出为准。要留存结果，记在本机 `machine-profile.md` 或仓库根 `local/`（规则见仓库根 `AGENTS.md`「文档里的环境信息」）。
 
-> 回环地址 `127.0.0.1` 可以出现在公开文档中；真实外部网关域名、端口和 token 不要写进仓库。
+> 回环端口同样随机器变化，示例一律写 `<port>`。真实网关地址（包括内网地址）、端口和 token 不要写进仓库。
 
 ### 2.4 切换 provider 与模型
 
@@ -155,16 +152,16 @@ wire_api = "responses"
 /model
 
 # 启动时指定模型
-codex -m auto/glm-5.3
+codex -m <model-slug>
 
 # 临时覆盖 provider
-codex -c 'model_provider="ccswitch"' -m '<model-slug>'
+codex -c 'model_provider="<backup-provider-id>"' -m '<model-slug>'
 ```
 
 `-c` 的值按 TOML 解析；字符串建议加引号：
 
 ```bash
-codex -c 'model_provider="magpie"' -c 'model="auto/glm-5.3"'
+codex -c 'model_provider="<provider-id>"' -c 'model="<model-slug>"'
 ```
 
 ### 2.5 命名 profile
@@ -172,18 +169,18 @@ codex -c 'model_provider="magpie"' -c 'model="auto/glm-5.3"'
 0.167.1 的旧式 `profile = "<name>"` 已不再支持。现在用 `-p/--profile <name>`，加载 `$CODEX_HOME/<name>.config.toml`，叠加在基础 `config.toml` 之上。[A]
 
 ```bash
-# ~/.codex/magpie.config.toml
-model = "auto/glm-5.3"
-model_provider = "magpie"
-
-# ~/.codex/ccswitch.config.toml
+# ~/.codex/<provider>.config.toml
 model = "<model-slug>"
-model_provider = "ccswitch"
+model_provider = "<provider-id>"
+
+# ~/.codex/<backup-provider>.config.toml
+model = "<model-slug>"
+model_provider = "<backup-provider-id>"
 ```
 
 ```bash
-codex -p magpie
-codex -p ccswitch
+codex -p <provider>
+codex -p <backup-provider>
 ```
 
 profile 适合按任务切换模型，不适合存密钥。
@@ -199,7 +196,7 @@ Codex 的 base instructions、工具模式和上下文窗口由**模型目录**�
 - 上下文窗口回退到 272k；
 - `shell_type`、`truncation_policy`、图像输入等能力按 fallback 处理。
 
-本机 `prompt-design.md` 已记录：不同模型可以有不同 prompt family，不能假设所有会话共享同一份 base instructions。
+[`prompt-design.md`](prompt-design.md) 已记录：不同模型可以有不同 prompt family，不能假设所有会话共享同一份 base instructions。
 
 ### 3.2 文件结构
 
@@ -207,8 +204,8 @@ Codex 的 base instructions、工具模式和上下文窗口由**模型目录**�
 {
   "models": [
     {
-      "slug": "auto/glm-5.3",
-      "display_name": "GLM-5.3",
+      "slug": "<model-slug>",
+      "display_name": "<display-name>",
       "description": "Custom gateway model",
       "context_window": 1000000,
       "max_context_window": 1000000,
@@ -340,14 +337,14 @@ codex debug models > /tmp/codex-models.json
 检查：
 
 ```bash
-jq -r '.models[] | [.slug, .display_name, .context_window, .default_reasoning_level, (.supported_reasoning_levels|map(.effort)|join(","))] | @tsv' \
+jq -r '(.models // .)[] | [.slug, .display_name, .context_window, .default_reasoning_level, (.supported_reasoning_levels|map(.effort)|join(","))] | @tsv' \
   /tmp/codex-models.json
 ```
 
 确认目录来源：
 
 ```bash
-jq -r '.models[] | select(.slug=="auto/glm-5.3") | {
+jq -r '.models[] | select(.slug=="<model-slug>") | {
   slug, context_window, max_context_window,
   shell_type, use_responses_lite, tool_mode,
   has_instructions: ((.model_messages.instructions_template // .base_instructions) != null)
@@ -382,11 +379,12 @@ Codex 的 rollout JSONL 会记录工具输入/输出和用户消息，因此以�
 检查当前机器的 rollout 是否包含某个环境变量值（不打印 token 本身）：
 
 ```bash
-python3 - <<'PY'
+ENV_VAR_NAME=<ENV_VAR_NAME> python3 - <<'PY'
 import glob, os
-token = os.environ.get('MAGPIE_API_KEY')
+name = os.environ['ENV_VAR_NAME']
+token = os.environ.get(name)
 if not token:
-    raise SystemExit('MAGPIE_API_KEY is not set')
+    raise SystemExit(f'{name} is not set')
 for path in glob.glob(os.path.expanduser('~/.codex/sessions/**/*.jsonl'), recursive=True):
     with open(path, 'rb') as fh:
         if token.encode() in fh.read():
@@ -408,7 +406,7 @@ PY
 | 现象 | 常见原因 | 处理 |
 |---|---|---|
 | `401 Unauthorized` | `env_key` 变量未设置/为空；网关不认该 key | 在 Codex 读取的启动文件里导出变量；用 `env \| grep <VAR>` 确认 |
-| `404` on `/responses` | `base_url` 少了 `/v1` 或多写了 `/responses` | `base_url` 写到 API 根，例如 `http://127.0.0.1:3425/v1` |
+| `404` on `/responses` | `base_url` 少了 `/v1` 或多写了 `/responses` | `base_url` 写到 API 根，例如 `http://127.0.0.1:<port>/v1` |
 | `wire_api = "chat" is no longer supported` | 0.167.1 只支持 Responses | 网关必须提供 `/v1/responses`；否则换网关或降级 Codex |
 | 模型不在 `/model` 列表 | `visibility` 不是 `list`，或目录未加载 | 检查 `model_catalog_json` 与 `codex debug models` |
 | 上下文只有 272k | 模型 slug 未命中目录，走了 fallback | 确认 slug 精确匹配；检查目录 JSON 解析 |
@@ -471,14 +469,12 @@ codex --dangerously-bypass-approvals-and-sandbox
 
 ### 6.2 别名定义
 
-本机 `~/.zshrc` 与 `~/.bashrc`（"项目别名"段）：
+在 `~/.zshrc` 与 `~/.bashrc` 中定义：
 
 ```bash
 alias claudex='claude --dangerously-skip-permissions'
 alias codexx='codex --dangerously-bypass-approvals-and-sandbox'
 ```
-
-`codexx` 于 2026-12-02 按本节配置（此前本机从未有过该别名）。
 
 用法：
 
@@ -511,12 +507,12 @@ SH
 chmod +x ~/.local/bin/codexx
 ```
 
-> 本机已于 2026-12-02 创建 `~/.local/bin/codexx`，但**没有照抄上面的简版**，原因是它在本机会踩两个坑：
+> **不要照抄上面的简版**，它会踩两个坑：
 >
 > 1. **cwd 同名目录遮蔽**。bash 的 `exec` 在 PATH 里找不到命令时会 fallback 到当前目录；若当前目录存在同名**目录**（例如本仓库根的 `codex/`），会报 `exec: codex: cannot execute: Is a directory`，而不是你以为的 "command not found"。
-> 2. **codex 不在 PATH 首位**。本机 codex 由 nvm 提供（`~/.nvm/versions/node/*/bin/codex`），而 `~/.local/bin` 在 PATH 前面且其中没有 `codex`。
+> 2. **codex 不在 PATH 首位**。codex 可能来自 nvm（`~/.nvm/versions/node/*/bin/codex`），也可能是 npm 全局包的平台二进制（`$(npm root -g)/@openai/codex/node_modules/@openai/codex-*/vendor/*/bin/codex`，部分安装方式不生成 bin 软链）；若 `~/.local/bin` 排在 PATH 前面且其中没有 `codex`，裸 `exec codex` 同样找不到。
 >
-> 本机实际使用的版本会先 `command -v` 定位并校验可执行，再回退到 nvm 路径，最后才 `exec`：
+> 稳妥的版本先 `command -v` 定位并校验可执行，再依次回退到 nvm 与 npm 全局包，最后才 `exec`：
 
 ```bash
 cat > ~/.local/bin/codexx <<'SH'
@@ -529,12 +525,14 @@ set -euo pipefail
 CODEX_BIN="$(command -v codex 2>/dev/null || true)"
 if [[ -z "${CODEX_BIN}" || ! -x "${CODEX_BIN}" ]]; then
   CODEX_BIN=""
-  for candidate in "${HOME}"/.nvm/versions/node/*/bin/codex; do
+  # bash 下未匹配的 glob 保持字面量，[[ -x ]] 会失败，不会误选
+  for candidate in "${HOME}"/.nvm/versions/node/*/bin/codex \
+                   "$(npm root -g 2>/dev/null)"/@openai/codex/node_modules/@openai/codex-*/vendor/*/bin/codex; do
     if [[ -x "${candidate}" ]]; then CODEX_BIN="${candidate}"; break; fi
   done
 fi
 if [[ -z "${CODEX_BIN}" ]]; then
-  echo "codexx: 找不到可执行的 codex（PATH 中没有，且未在 nvm 下找到）" >&2
+  echo "codexx: 找不到可执行的 codex（PATH、nvm、npm 全局包均未找到）" >&2
   exit 127
 fi
 

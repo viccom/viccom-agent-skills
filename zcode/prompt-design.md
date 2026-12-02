@@ -2,7 +2,7 @@
 
 > 版本基线：ZCode 3.17.2（release `3.17.2-linux-x64-88a41b337faa`，release 文件日期 2026-11-02）
 > 调研日期：2026-11-10
-> 适用范围：本机 ZCode 运行时（CLI bundle；同一 bundle 含 `zcode_desktop` surface 分支）；其他版本可能调整常量、根目录或装配顺序。
+> 适用范围：ZCode 运行时（CLI bundle；同一 bundle 含 `zcode_desktop` surface 分支）；其他版本可能调整常量、根目录或装配顺序。
 
 本文描述 ZCode 在一次模型请求中如何组织提示词：内置提示词、全局/工作路径/仓库/子路径指令文件、原生记忆、ai-memory、Skill、MCP、Hooks、Plugins、Subagents 与压缩（compaction）。文中“已确认”指从本机 bundle 代码、配置或会话记录中直接读到；“推断”指代码路径清楚但未在运行中触发；“未知”会单独列出。
 
@@ -294,12 +294,12 @@ Contents of <workspace>/AGENTS.md (project instructions, checked into the codeba
 
 ### 3.4 工作路径、仓库、子路径的实际含义
 
-本机会话提供了一个直接证据：[B]
+一次会话观测提供了直接证据（路径已脱敏）：[B]
 
-- `session` 表：`directory = /home/ncpe/tools-git`，`path = /home/ncpe/tools-git`。
-- 当前会话环境段：`Primary working directory: /home/ncpe/tools-git/viccom-agent-skills`。
-- 实际加载的指令文件：`/home/ncpe/tools-git/AGENTS.md`（父目录），不是仓库根 `/home/ncpe/tools-git/viccom-agent-skills/AGENTS.md`。
-- rollout 第一轮 `Contents of` 只有 `~/.zcode/AGENTS.md` 和 `/home/ncpe/tools-git/AGENTS.md`。
+- `session` 表：`directory = ~/work`，`path = ~/work`。
+- 当前会话环境段：`Primary working directory: ~/work/<repo>`。
+- 实际加载的指令文件：`~/work/AGENTS.md`（父目录），不是仓库根 `~/work/<repo>/AGENTS.md`。
+- rollout 第一轮 `Contents of` 只有 `~/.zcode/AGENTS.md` 和 `~/work/AGENTS.md`。
 
 结论：**指令文件解析的锚点是会话 workspace（`session.directory`），不是 shell 当前目录。** 环境段的 `Primary working directory` 可以随后续 `cd`/工具变化，但指令文件不会因此重新加载。代码里 `resolveContextSources({ workingDirectory })` 的 `workingDirectory` 由 runtime 传入；本次观测说明它取的是 workspace，而不是 shell cwd。[A][B]
 
@@ -432,7 +432,7 @@ Contents of <memoryRoot>/MEMORY.md (user's auto-memory, persists across conversa
 
 本机通过 MCP + hooks 接入 ai-memory（wiki 页面元数据为 `process:ai-memory/3.4.2`）：[B]
 
-- MCP server：`http://127.0.0.1:49374/mcp`（HTTP，headers 带认证，已脱敏）。
+- MCP server：`http://127.0.0.1:<port>/mcp`（HTTP，headers 带认证，已脱敏）。
 - 数据目录：`~/.local/share/ai-memory`。
 - wiki 结构：项目目录、`profile/`（跨项目全局）、`sessions/`、`_rules/`、`_prompts/`、`_pending/auto-improve` 等。
 - hooks：`SessionStart`、`UserPromptSubmit`、`PreToolUse`、`PostToolUse`、`PostToolUseFailure`、`Stop` 都调用 `ai-memory hook --event ... --agent zcode`，超时 10s。
@@ -601,14 +601,14 @@ The following skills are available for use with the Skill tool:
 
 ### 6.1 配置模型
 
-本机用户配置在 `~/.zcode/cli/config.json`：[B]
+用户级配置在 `~/.zcode/cli/config.json`，结构示例（端点已脱敏）：[B]
 
 ```json
 {
   "mcp": {
     "servers": {
-      "anysearch": { "url": "https://api.anysearch.com/mcp", "headers": { "...": "..." } },
-      "ai-memory": { "type": "http", "url": "http://127.0.0.1:49374/mcp", "headers": { "...": "..." } }
+      "<remote-server>": { "url": "https://<host>/mcp", "headers": { "...": "..." } },
+      "<local-server>": { "type": "http", "url": "http://127.0.0.1:<port>/mcp", "headers": { "...": "..." } }
     }
   }
 }
@@ -801,17 +801,17 @@ Your task is to create a detailed summary of the conversation so far...
 | 项 | 值 | 证据 |
 |---|---|---|
 | ZCode 版本 | 3.17.2，release `3.17.2-linux-x64-88a41b337faa` | release 目录 |
-| 模型 | `new-provider/auto/deepseek-v4.1-flash` | rollout |
-| 会话 workspace | `/home/ncpe/tools-git` | `session.directory`/`path` |
-| 环境段 cwd | `/home/ncpe/tools-git/viccom-agent-skills` | 当前会话 Environment |
-| 实际指令文件 | `~/.zcode/AGENTS.md` + `/home/ncpe/tools-git/AGENTS.md` | rollout `Contents of` |
+| 模型 | 网关自定义 slug（`<provider>/<model>`） | rollout |
+| 会话 workspace | `~/work` | `session.directory`/`path` |
+| 环境段 cwd | `~/work/<repo>` | 当前会话 Environment |
+| 实际指令文件 | `~/.zcode/AGENTS.md` + `~/work/AGENTS.md` | rollout `Contents of` |
 | 仓库 `AGENTS.md` | 未加载（workspace 是父目录） | rollout 证据 |
 | 原生记忆 | `memoryEnabled: false` | `~/.zcode/v2/setting.json` |
-| ai-memory | MCP `http://127.0.0.1:49374/mcp` + 6 类 hooks | `config.json` |
-| MCP servers | anysearch、ai-memory | `config.json` |
+| ai-memory | MCP `http://127.0.0.1:<port>/mcp` + 6 类 hooks | `config.json` |
+| MCP servers | 2 个：1 个远程 HTTP + ai-memory（本地 HTTP） | `config.json` |
 | Hooks | SessionStart / UserPromptSubmit / PreToolUse / PostToolUse / PostToolUseFailure / Stop | `config.json` |
 | Plugins | 8 个启用项 | `plugins.enabledPlugins` |
-| Skills | 启动时约 170+ 个注入（随安装变化）；本机仓库 141 个技能目录 | 会话技能清单、仓库统计 |
+| Skills | 启动时约 170+ 个注入（随安装变化） | 会话技能清单 |
 | 工具数 | 一次请求 87 个工具名 | rollout `toolNames` |
 | 模型 I/O 保留 | `modelIoFullRetentionEnabled: false` | setting |
 

@@ -1,22 +1,22 @@
 # Claude Code 自定义 Provider 与高权限 Shell
 
-> 版本基线：Claude Code **2.1.333**（本机 `/root/.local/bin/claude`）
+> 版本基线：Claude Code **2.1.333**
 > 调研日期：2026-11-11（原始）；2026-12-02 版本复核（2.1.322 → 2.1.333）
-> 适用范围：本机 Claude Code、`ANTHROPIC_BASE_URL` 指向的 Anthropic 兼容网关、`~/.claude/settings.json` 中的 `env` 块。
+> 适用范围：Claude Code CLI、`ANTHROPIC_BASE_URL` 指向的 Anthropic 兼容网关、`~/.claude/settings.json` 中的 `env` 块。
 > 本文是版本/机器相关说明，**不属于** [`global-instruction/`](global-instruction/README.md) 可移植包。
 >
 > 2026-12-02 复核范围：在 2.1.333 bundle 层复核了 `ANTHROPIC_BASE_URL` / `ANTHROPIC_AUTH_TOKEN` / `ANTHROPIC_SMALL_FAST_MODEL` / `ANTHROPIC_DEFAULT_HAIKU_MODEL` / `--dangerously-skip-permissions` 的存在性，以及 `--permission-mode` 的可选值（`acceptEdits` / `auto` / `bypassPermissions` / `default` / `dontAsk` / `plan`）；`ANTHROPIC_REASONING_MODEL` 与 `ANTHROPIC_BETA_HEADER` 仍未在 bundle 中找到（下文 [D] 结论不变）。**未复核**：环境变量优先级顺序、`claudex` 的 root/sudo 拒绝行为、`--restricted` 对 bypass 的拒绝——这些为 2.1.322 的运行时实测（[B]），需在新版本上重跑方可确认。
-> 上游 2.1.334 已于 2026-12-01 发布，但本机 `claude update` 因 `downloads.claude.ai` 返回 403 未能升级，**当前运行版本仍为 2.1.333**。
+> 基线取**已运行并复核**的版本；更新版本的结论未经验证，不写入本文。
 
 本文回答三件事：
 
 1. 如何把 Claude Code 接到非 Anthropic 官方 API（自定义网关、聚合器、本地代理）。
-2. 本机如何配置模型、上下文窗口、推理档位与超时，以及哪些变量是官方变量、哪些是网关约定。
+2. 如何配置模型、上下文窗口、推理档位与超时，以及哪些变量是官方变量、哪些是网关约定。
 3. 如何用 shell 别名免人工确认执行高权限命令，以及这个做法**不能**保证什么。
 
 文中不包含任何真实 token。本机实际网关地址、token 和模型映射见 `~/.claude/settings.json`；该文件含凭据，权限应为 `0600`，不要复制进仓库。
 
-> ⚠️ **会话历史可能记录明文凭据。** 本机核对时发现 `~/.claude/projects/*/*.jsonl` 至少有两个文件包含 `settings.json` 里的 `ANTHROPIC_AUTH_TOKEN` 明文：一个来自用户直接粘贴，另一个来自工具读取 `settings.json` 后的 `tool_result`。会话 JSONL 默认权限是 `0600`，但仍会随备份、同步、共享目录扩散。处理方式见 §4.4。
+> ⚠️ **会话历史可能记录明文凭据。** 实际核对中出现过：`~/.claude/projects/*/*.jsonl` 里有文件包含 `settings.json` 里的 `ANTHROPIC_AUTH_TOKEN` 明文——一个来自用户直接粘贴，另一个来自工具读取 `settings.json` 后的 `tool_result`。会话 JSONL 默认权限是 `0600`，但仍会随备份、同步、共享目录扩散。处理方式见 §4.4。
 
 ## 0. 证据等级
 
@@ -104,7 +104,7 @@ chmod 600 ~/.claude/settings.json
 
 `ANTHROPIC_DEFAULT_*_MODEL_NAME` 只改显示名，不要用它切换模型；真正决定请求的是 `ANTHROPIC_DEFAULT_*_MODEL` 和 `ANTHROPIC_MODEL`。[A]
 
-### 2.3 本机示例（已脱敏）
+### 2.3 配置示例（占位符）
 
 ```json
 {
@@ -112,14 +112,14 @@ chmod 600 ~/.claude/settings.json
   "env": {
     "ANTHROPIC_BASE_URL": "<gateway-base-url>",
     "ANTHROPIC_AUTH_TOKEN": "<REDACTED>",
-    "ANTHROPIC_MODEL": "group/nj-flash",
-    "ANTHROPIC_DEFAULT_OPUS_MODEL": "group/highiq",
-    "ANTHROPIC_DEFAULT_SONNET_MODEL": "group/mediumiq",
-    "ANTHROPIC_DEFAULT_HAIKU_MODEL": "group/free",
-    "CLAUDE_CODE_MAX_CONTEXT_TOKENS": "1000000",
-    "CLAUDE_CODE_MAX_OUTPUT_TOKENS": "128000",
-    "CLAUDE_CODE_EFFORT_LEVEL": "max",
-    "API_TIMEOUT_MS": "1200000",
+    "ANTHROPIC_MODEL": "<model-slug>",
+    "ANTHROPIC_DEFAULT_OPUS_MODEL": "<opus-slug>",
+    "ANTHROPIC_DEFAULT_SONNET_MODEL": "<sonnet-slug>",
+    "ANTHROPIC_DEFAULT_HAIKU_MODEL": "<haiku-slug>",
+    "CLAUDE_CODE_MAX_CONTEXT_TOKENS": "<ctx-tokens>",
+    "CLAUDE_CODE_MAX_OUTPUT_TOKENS": "<max-output-tokens>",
+    "CLAUDE_CODE_EFFORT_LEVEL": "<effort>",
+    "API_TIMEOUT_MS": "<timeout-ms>",
     "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
     "DISABLE_AUTOUPDATER": "1"
   },
@@ -127,20 +127,20 @@ chmod 600 ~/.claude/settings.json
 }
 ```
 
-本机模型映射（2026-12-02 起，与 Codex 侧同一组 magpie routing group）：
+四个 slug 要满足两个条件：**网关的模型列表里有它**，并且**能力与所映射的别名相称**（上下文窗口、输出上限、推理档位）。两个 token 上限与 `CLAUDE_CODE_EFFORT_LEVEL` 按网关实际能力填，不要照抄别处的数字。
 
-| 入口 | 实际模型 | 该 group 的能力（网关实测） |
-|---|---|---|
-| 默认（`ANTHROPIC_MODEL`） | `group/nj-flash` | ctx 1,000,000 · max_output 128,000 · reasoning `low` |
-| `opus` | `group/highiq` | ctx 1,000,000 · max_output 131,072 · reasoning `low/high/max` |
-| `sonnet` | `group/mediumiq` | ctx 1,048,576 · max_output 131,072 · reasoning `high/max` |
-| `haiku` | `group/free` | ctx 1,000,000 · max_output 128,000 · reasoning `high` |
+本机的实际映射与各模型能力属于机器值，不入库：记在本机 `machine-profile.md` 或仓库根 `local/`（规则见仓库根 `AGENTS.md`「文档里的环境信息」）。记录时按下面的方法取值：
+
+| 要记的值 | 取法 |
+|---|---|
+| 模型映射（上面四个变量） | `jq '.env \| {ANTHROPIC_MODEL, ANTHROPIC_DEFAULT_OPUS_MODEL, ANTHROPIC_DEFAULT_SONNET_MODEL, ANTHROPIC_DEFAULT_HAIKU_MODEL}' ~/.claude/settings.json`——只取模型名，不打印 token |
+| 各模型能力（上下文、输出上限、推理档位） | 网关侧查询或实测；数值连同**取得方式与日期**一起记，便于判断是否过期 |
 
 `model` 字段设为 `"default"` 而非具体别名，是为了让 `ANTHROPIC_MODEL` 成为唯一默认来源——否则 `model: "opus"` 会与 `ANTHROPIC_MODEL` 并存，产生"设置器说 opus、实际用 env 值"的歧义。
 
-> **`unrecognized_model` 是既有现象，不是本轮引入。** Claude Code 内置模型表不含任何网关自定义名（旧配置的 `auto/glm-5.3` 同样触发），日志形如 `[claude-code:unrecognized_model] {"model":"group/nj-flash","query_source":"sdk"}`。请求本身正常完成；影响仅限于 Claude Code 无法内置推断该模型能力，需靠 `CLAUDE_CODE_MAX_CONTEXT_TOKENS` / `MAX_OUTPUT_TOKENS` 显式声明（本机已设）。
+> **`unrecognized_model` 是预期现象。** Claude Code 内置模型表不含网关自定义名，日志会出现 `[claude-code:unrecognized_model] {"model":"<model-slug>","query_source":"sdk"}`。请求本身正常完成；影响是 Claude Code 无法内置推断该模型能力，需靠 `CLAUDE_CODE_MAX_CONTEXT_TOKENS` / `CLAUDE_CODE_MAX_OUTPUT_TOKENS` 显式声明。
 
-> 本机还设置了 `ANTHROPIC_REASONING_MODEL` 与 `ANTHROPIC_BETA_HEADER`。在本机 2.1.333 可执行文件中用字符串检索**未找到**这两个名字，因此更可能是网关侧约定，而不是 Claude Code 官方开关。实际是否生效取决于网关；不要把依赖它们的配置当成可移植方案。[D]
+> `ANTHROPIC_REASONING_MODEL` 与 `ANTHROPIC_BETA_HEADER`：在 2.1.333 可执行文件中用字符串检索**未找到**这两个名字，因此更可能是网关侧约定，而不是 Claude Code 官方开关。实际是否生效取决于网关；不要把依赖它们的配置当成可移植方案。[D]
 
 ### 2.4 模型切换
 
@@ -148,11 +148,11 @@ chmod 600 ~/.claude/settings.json
 # 会话内
 /model opus
 /model sonnet
-/model group/nj-flash
+/model <model-slug>
 
 # 启动时
 claude --model sonnet
-claude --model group/nj-flash
+claude --model <model-slug>
 
 # 推理档位
 claude --effort high
@@ -161,7 +161,7 @@ claude --effort high
 `--fallback-model` 可在主模型不可用时按顺序回退：
 
 ```bash
-claude --fallback-model group/nj-flash,group/free
+claude --fallback-model <model-slug>,<fallback-slug>
 ```
 
 ### 2.5 多套配置切换
@@ -169,8 +169,8 @@ claude --fallback-model group/nj-flash,group/free
 推荐用 `--settings` 叠加，而不是反复手改 `~/.claude/settings.json`：
 
 ```bash
-claude --settings ~/.claude/providers/magpie.json
-claude --settings '{"env":{"ANTHROPIC_MODEL":"group/highiq"}}'
+claude --settings ~/.claude/providers/<provider>.json
+claude --settings '{"env":{"ANTHROPIC_MODEL":"<model-slug>"}}'
 ```
 
 `--settings` 可以传文件路径或 JSON 字符串；它作为额外设置层加载。[B]
@@ -188,10 +188,10 @@ claude --settings '{"env":{"ANTHROPIC_MODEL":"group/highiq"}}'
   > Claude Code 默认值
 ```
 
-依据（均为本机实测）：[B]
+依据（均为 2.1.322 运行态实测）：[B]
 
 - shell 设 `ANTHROPIC_MODEL=env-override-model`、`--settings` 设 `ANTHROPIC_MODEL=settings-override-model`，请求使用后者。
-- shell 设 `ANTHROPIC_MODEL=env-override-model`、不传 `--settings`，请求仍使用 `~/.claude/settings.json` 里的 `group/nj-flash`。
+- shell 设 `ANTHROPIC_MODEL=env-override-model`、不传 `--settings`，请求仍使用 `~/.claude/settings.json` 里的模型。
 - shell 设 `ANTHROPIC_BASE_URL=http://127.0.0.1:9`，请求仍成功走 settings 中的网关。
 
 因此：
@@ -359,9 +359,9 @@ Claude Code 的 `--permission-mode` 可选值：[A]（2026-12-02 于 2.1.333 bun
 
 `--allow-dangerously-skip-permissions` 只是“允许该选项作为可选”，不会默认启用；适合需要让子进程/恢复会话能够选择 bypass 的场景。[B]
 
-### 6.2 本机别名
+### 6.2 别名定义
 
-本机 `~/.zshrc` 与 `~/.bashrc`：
+在 `~/.zshrc` 与 `~/.bashrc` 中定义：
 
 ```bash
 alias claudex='claude --dangerously-skip-permissions'
