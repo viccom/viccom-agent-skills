@@ -792,7 +792,7 @@ Codex 的缓存友好策略：
 | Skill roots | `~/.agents/skills`, `~/.codex/skills/.system` | `codex debug prompt-input`（0.172.0 实测未变） |
 | 用户 Skill | 146 个本仓库软链（全部软链到 `viccom-agent-skills`）；catalog 条目总计 150 条 | `~/.agents/skills`；`codex debug prompt-input` |
 | Skill 目录成本 | 25,870 chars / 26,064 bytes（150 条 catalog 条目） | 本机 probe（0.172.0） |
-| Skill description 注入上限 | **86 字符**（150 条最大 86、中位 84，硬切无省略号）；仓库技能平均 description 约 340 字符 → 约 75% 不进上下文 | 本机 probe 逐条量长 |
+| Skill description 注入长度 | **取决于模型目录来源**：内置目录硬切到约 **86 字符**（150 条最大 86、中位 84）；自定义 `model_catalog_json` **完整注入不截断**（最长 998、中位 257、均值 341）。与 `include_skills_usage_instructions` 无关（置 false 仍不截断，只少约 6.6 KB 的 How-to 段） | 本机 probe 逐条量长 + 对照实验 |
 | MCP servers | 2：`anysearch`（`bearer_token_env_var`）+ `tavily`（streamable HTTP） | `codex mcp list` / `codex doctor` |
 | MCP tools | 未逐个实测（`codex exec` 未跑） | — |
 | Plugins | 1：`superpowers@openai-curated`（`enabled = true`） | `~/.codex/config.toml` |
