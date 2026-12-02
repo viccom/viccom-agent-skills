@@ -2,7 +2,9 @@
 
 本目录是一套**可移植**的 Codex 全局指令包：策略、模板与指南分开，复制到其他电脑时只取需要的部分。
 
-- 基线：Codex CLI 0.167.1；升级大版本后复核指令发现规则、模型 base instructions 与预算。
+- 基线：Codex CLI 0.167.1（源码级结论锚定在 `rust-v0.167.1` tag）；升级大版本后复核指令发现规则、模型 base instructions 与预算。
+- **2026-12-02 版本复核（本机 Codex CLI 0.172.0，运行态）**：`codex debug prompt-input` 实测确认 §7 的发现规则在 0.172.0 **未变**——`AGENTS.md` 块仍是 user role + `<INSTRUCTIONS>` 包裹，marker 为 `# AGENTS.md instructions for <dir>`（全局版无 `for <dir>`，且全局段拼在项目段之前）；Skill roots 仍是 `~/.agents/skills` 与 `~/.codex/skills/.system`；全局 `AGENTS.md` 与项目 `AGENTS.md` 合计 44,039 B 未触发截断。**0.167.1 → 0.172.0 的源码级差异未复核**——GitHub 不可达，取不到新 tag 源码，本包所有 [A] 级结论仍只对 0.167.1 负责。详见仓库 `codex/prompt-design.md`。
+- **Codex 侧 skill description 实际注入上限 86 字符**（0.172.0 实测，150 条条目最大 86、中位 84，硬切无省略号）。写 skill 时"何时用"的信号必须落在前 86 字符内，见 `guides/skill-authoring.md`。
 - 不依赖 MCP、Memories 或插件服务；没有它们也能工作。
 - 不含 token、API key、密码。
 - `$CODEX_HOME` 默认是 `~/.codex`；Windows 通常为 `%USERPROFILE%\.codex`。

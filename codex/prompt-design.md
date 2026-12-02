@@ -1,8 +1,9 @@
 # Codex 提示词体系设计
 
-> 版本基线：Codex CLI **0.167.1**（`codex-cli 0.167.1`；源码 tag `rust-v0.167.1`，检出 commit `0a94398fa60c4fac0e7659e4213a0a36e613dd46`）
-> 调研日期：2026-11-11
-> 适用范围：本机 Codex CLI 0.167.1、`wire_api = "responses"` 的模型 provider，以及本机自定义模型目录。其他版本、其他 provider 或其他客户端可能调整角色映射、工具装配与缓存行为。
+> 版本基线：Codex CLI **0.167.1**（源码 tag `rust-v0.167.1`，检出 commit `0a94398fa60c4fac0e7659e4213a0a36e613dd46`）—— 本文所有 **[A] 源码级结论只对此 tag 负责**
+> 本机运行版本：**0.172.0**（2026-12-02）。**0.167.1 → 0.172.0 的源码级差异未复核**：GitHub 不可达，取不到新 tag 源码；本轮只做运行态（[B]）复核，未复核项逐处标注。
+> 调研日期：2026-11-11（原始）；2026-12-02 版本复核（运行态）
+> 适用范围：本机 Codex CLI 0.172.0、`wire_api = "responses"` 的模型 provider，以及本机模型目录。其他版本、其他 provider 或其他客户端可能调整角色映射、工具装配与缓存行为。
 
 本文描述 Codex 在一次模型请求中如何组织上下文：模型自带的 base instructions、配置注入的 developer instructions、`AGENTS.md`、world-state 指令与上下文、Skill、MCP、Hooks、Plugins、Subagents、Memories、Compaction 与 Prompt Caching。文中“已确认”指从本机运行态、本机安装物或固定源码 tag 直接读到；“推断”指代码路径清楚但本次未实际触发；“未知”单独列出。
 
@@ -768,13 +769,14 @@ Codex 的缓存友好策略：
 
 | 项 | 值 | 证据 |
 |---|---|---|
-| Codex CLI | 0.167.1 | `codex --version` |
+| Codex CLI（源码基线） | 0.167.1，tag `rust-v0.167.1` | `git clone --branch rust-v0.167.1` |
+| Codex CLI（本机运行） | 0.172.0（**0.173.0 可用但未升**：平台二进制 429 MB，实测下载 4 KB/s → 需 ~17 h；已中止并回滚到 0.172.0） | `codex --version` |
 | 源码 tag | `rust-v0.167.1`，commit `0a94398f...` | `git clone --branch rust-v0.167.1` |
 | 二进制 | static-pie ELF, 320 MB, stripped | `file` |
-| 模型 | `auto/deepseek-v4.1-flash` | `~/.codex/config.toml` |
-| provider | `magpie`，`wire_api = responses` | `codex doctor` |
-| 上下文窗口 | 1,000,000 tokens | models catalog |
-| cwd | `~/tools-git/viccom-agent-skills` | 当前会话 |
+| 模型 | `combo` | `~/.codex/config.toml` |
+| provider | `9router`，`wire_api = responses`，本地网关 `http://127.0.0.1:20128/v1` | `codex doctor` |
+| 上下文窗口 | 272,000–500,000 tokens（按模型） | `codex debug models` |
+| cwd | `~/git-agents/viccom-agent-skills` | 当前会话 |
 | base instructions | 20,751 chars / 20,904 bytes | 自定义 models catalog |
 | developer message | 5,974 chars | rollout |
 | ├ skills 目录 | 22,021 chars，56 条 Skill 条目 | `codex debug prompt-input` |
@@ -783,21 +785,23 @@ Codex 的缓存友好策略：
 | 项目 AGENTS.md 注入块（建立前） | 11,289 chars / 16,598 bytes | rollout；文件 `wc -c` |
 | 环境块 | 406 chars | rollout |
 | 用户 prompt | 106 chars | rollout |
-| 全局 AGENTS.md | 已安装：`~/.codex/AGENTS.md`（16,087B） | `wc -c`；源 `codex/global-instruction/AGENTS.md` |
-| 本机全局包 | `~/.codex/global-instruction/` + `machine-profile.md` / `skill-routing.md` | `ls` |
+| 全局 AGENTS.md | 已安装：`~/.codex/AGENTS.md`（19,981B）；**曾于 2026-12-02 前被整体移除，本轮重装** | `wc -c`；源 `codex/global-instruction/AGENTS.md` |
+| 本机全局包 | `~/.codex/global-instruction/`（guides/templates/validate.sh 软链）+ `machine-profile.md` / `skill-routing.md` | `ls` |
 | 项目 AGENTS.md | 仓库根 `AGENTS.md` | AGENTS 块标题 |
 | world-state sections | 17 | rollout `world_state` |
-| Skill roots | `~/.agents/skills`, `~/.codex/skills/.system` | `codex debug prompt-input` |
-| 用户 Skill | 46 个本仓库软链 + 6 个 ai-memory；catalog 用户条目 52 个，总计 56 条 | `~/.agents/skills`；`codex debug prompt-input` |
-| Skill 目录成本 | 22,021 chars / 22,229 bytes（56 条 catalog 条目，含 usage rules） | 本机 probe |
-| MCP servers | 2：`anysearch` + `ai-memory`（streamable HTTP） | `codex mcp list` / `codex doctor` |
-| MCP tools | `anysearch` 5 个 + `ai_memory` 27 个 | `codex exec` 实测 |
-| Plugins | 未启用 | turn context / doctor |
-| Hooks | 未配置 | `~/.codex` / `config.toml` |
-| Memories | 功能关闭，DB 存在 | `codex features list` / `~/.codex` |
-| 功能门控 | 66 enabled | `codex doctor --all` |
+| Skill roots | `~/.agents/skills`, `~/.codex/skills/.system` | `codex debug prompt-input`（0.172.0 实测未变） |
+| 用户 Skill | 146 个本仓库软链（全部软链到 `viccom-agent-skills`）；catalog 条目总计 150 条 | `~/.agents/skills`；`codex debug prompt-input` |
+| Skill 目录成本 | 25,870 chars / 26,064 bytes（150 条 catalog 条目） | 本机 probe（0.172.0） |
+| Skill description 注入上限 | **86 字符**（150 条最大 86、中位 84，硬切无省略号）；仓库技能平均 description 约 340 字符 → 约 75% 不进上下文 | 本机 probe 逐条量长 |
+| MCP servers | 2：`anysearch`（`bearer_token_env_var`）+ `tavily`（streamable HTTP） | `codex mcp list` / `codex doctor` |
+| MCP tools | 未逐个实测（`codex exec` 未跑） | — |
+| Plugins | 1：`superpowers@openai-curated`（`enabled = true`） | `~/.codex/config.toml` |
+| Hooks | 已配置：`PreToolUse` / `PostToolUse` / `PostToolUseFailure`，matcher `^Bash$`，命令 `atuin hook codex` | `~/.codex/hooks.json` |
+| Memories | `features.memories = true`（已开启）；DB `memories_1.sqlite` 健康 | `codex features list` / `codex doctor --all` |
+| 功能门控 | 75 enabled · 1 overridden（`memories`） | `codex doctor --all` |
 | `debug prompt-input`（建立前） | 3 个 input item，32,201 bytes | 本机 probe |
-| `debug prompt-input`（建立后） | 3 个 input item，53,094 bytes；user block 20,322 chars | 本机 probe |
+| `debug prompt-input`（建立后） | 3 个 input item，53,094 bytes；user block 20,322 chars | 本机 probe（2026-11-11） |
+| `debug prompt-input`（2026-12-02 复核） | 3 个 input item，**70,121 bytes**；user block 44,052 B（全局 AGENTS.md 19,981 B + 项目 AGENTS.md 23,490 B，**未触发截断**，全局段在前） | 本机 probe |
 
 > 快照只记录结构事实，不含 API key/token。2026-11-11 已建立 Codex 全局指令层；§9 中 developer/user 的细项长度来自建立前会话，建立后新请求会同时注入全局 `AGENTS.md` 与项目 `AGENTS.md`（`--- project-doc ---` 分隔）。`codex debug prompt-input` 使用其自己的 invocation config（本机 probe 为 `workspace-write` + `on-request`），因此 permissions 长度与当前 `danger-full-access` 会话不同；这不是实现矛盾，而是配置不同。
 

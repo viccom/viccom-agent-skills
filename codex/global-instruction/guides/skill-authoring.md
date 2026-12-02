@@ -21,6 +21,7 @@ description: What it does. Use when ...
 ```
 
 - `description`：第三人称；写“做什么”+ 至少一个正向触发（`Use when ...`）；不写负向（负向放正文 `When NOT to use`）；≤1024 字符。
+- **Codex 的实际注入上限是 86 字符**（2026-12-02 于 Codex CLI 0.172.0 实测：150 条 skill 条目的 description 长度最大 86、中位 84，且为硬切无省略号）。`description` 是模型决定是否加载该技能的唯一依据，因此**“什么时候用”的信号必须写进前 86 个字符**；超出的内容在 Codex 侧完全不进入上下文，等于没写。写完后按前 86 字符自查一遍：读者能否只凭这一句判断该不该加载？
 - 可选字段按宿主支持：`license`、`compatibility`、`metadata`、`user-invocable`。
 - 宿主/vendor 专属字段放 `metadata`，不要新增顶层键；顶层键以宿主实际支持为准。
 - 不写 `version`：版本由安装源/仓库管理，skill 内容变更用提交记录表达。

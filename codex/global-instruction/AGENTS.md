@@ -133,7 +133,7 @@
 
 ## 7. 项目级 AGENTS.md 与 Codex 发现规则
 
-Codex 的提示词发现规则（0.167.1）：
+Codex 的提示词发现规则（0.167.1 源码基线）：
 
 - **全局层**：`$CODEX_HOME/AGENTS.override.md` 优先，未设置/为空才用 `AGENTS.md`；只取第一个非空文件。`$CODEX_HOME` 默认 `~/.codex`。
 - **项目层**：从项目根（`.git` 等 marker）到 cwd 逐目录取 `AGENTS.override.md` → `AGENTS.md` → `project_doc_fallback_filenames`，每目录最多一个，按 root→cwd 拼接。
