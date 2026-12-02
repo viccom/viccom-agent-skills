@@ -21,10 +21,10 @@ description: What it does. Use when ...
 ```
 
 - `description`：第三人称；写“做什么”+ 至少一个正向触发（`Use when ...`）；不写负向（负向放正文 `When NOT to use`）；≤1024 字符。
-- **注入长度取决于模型目录来源**（2026-12-02 于 Codex CLI 0.172.0 实测）：
-  - **内置模型目录**（不配 `model_catalog_json`）：skill 条目的 `description` 被硬切到约 **86 字符**（150 条最大 86、中位 84，无省略号）。此时"什么时候用"的信号必须写进前 86 个字符，否则等于没写。
-  - **自定义模型目录**（配了 `model_catalog_json`）：`description` **完整注入不截断**（实测最长 998 字符、中位 257、均值 341，与仓库原值一致），代价是 skill 清单段从约 26 KB 涨到约 65 KB。
-  - 与 `include_skills_usage_instructions` 开关**无关**：实测置 `false` 仍不截断，该开关只决定是否追加 `### How to use skills` 段（约 6.6 KB）。
+- **注入长度取决于模型目录来源**（Codex CLI 0.172.0 实测）：
+  - **内置模型目录**（不配 `model_catalog_json`）：skill 条目的 `description` 被硬切到约 **86 字符**，无省略号。此时"什么时候用"的信号必须写进前 86 个字符，否则等于没写。
+  - **自定义模型目录**（配了 `model_catalog_json`）：`description` **完整注入不截断**，代价是 skill 清单段随描述总长显著变大。
+  - 与 `include_skills_usage_instructions` 开关**无关**：该开关只决定是否追加 `### How to use skills` 段。
   - 无论哪种目录，`description` 都是模型决定是否加载该技能的唯一依据；写完后自查：读者能否只凭这一句判断该不该加载？
 - 可选字段按宿主支持：`license`、`compatibility`、`metadata`、`user-invocable`。
 - 宿主/vendor 专属字段放 `metadata`，不要新增顶层键；顶层键以宿主实际支持为准。

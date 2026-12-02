@@ -21,7 +21,7 @@
 
 > ⚠️ 上述 19 个技能没有明确许可。仓库是公开的，公开分发/再发布前请自行评估版权风险。
 >
-> 📁 另含 [`zcode/global-instruction/`](zcode/global-instruction/)：**可移植**的 ZCode 全局策略包（`AGENTS.md`、`SEDS.md`、`templates/`、`guides/`、`validate.sh`），供复制到其他机器使用；`archive/` 保留原始机器快照，非可移植。**不是可安装技能**，不含密钥。
+> 📁 另含 [`zcode/global-instruction/`](zcode/global-instruction/)：**可移植**的 ZCode 全局策略包（`AGENTS.md`、`SEDS.md`、`templates/`、`guides/`、`validate.sh`），供复制到其他机器使用；`archive/` 保留脱敏后的机器快照，非可移植。**不是可安装技能**，不含密钥。
 >
 > 📁 另含 [`claude-code/global-instruction/`](claude-code/global-instruction/)：**可移植**的 Claude Code 全局策略包（`CLAUDE.md`、`SEDS.md`、`templates/`、`guides/`、`validate.sh`），与 zcode 包同源异构（策略一致，发现规则与模板按 Claude Code 机制适配）；`archive/` 保留改写前本机快照，非可移植。**不是可安装技能**，不含密钥。
 >
@@ -33,7 +33,7 @@
 >
 > 📖 Codex 提示词体系设计见 [`codex/prompt-design.md`](codex/prompt-design.md)：0.167.1 的模型 base instructions、WorldState 增量上下文、AGENTS.md、Skill、MCP、Hooks、Plugins、Subagents、Memories、Compaction 与 Prompt Caching，并附本机快照与复现命令。
 >
-> 📖 自定义接入与高权限 Shell：Codex 见 [`codex/custom-provider-and-privileged-shell.md`](codex/custom-provider-and-privileged-shell.md)，Claude Code 见 [`claude-code/custom-provider-and-privileged-shell.md`](claude-code/custom-provider-and-privileged-shell.md)。两篇说明非官方 API/模型配置、本机接入点、验证方法、`codexx`/`claudex` 别名的真实边界与回退方法。
+> 📖 自定义接入与高权限 Shell：Codex 见 [`codex/custom-provider-and-privileged-shell.md`](codex/custom-provider-and-privileged-shell.md)，Claude Code 见 [`claude-code/custom-provider-and-privileged-shell.md`](claude-code/custom-provider-and-privileged-shell.md)。两篇说明非官方 API/模型配置、接入点配置、验证方法、`codexx`/`claudex` 别名的真实边界与回退方法。
 
 设计目标：
 

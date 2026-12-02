@@ -53,7 +53,7 @@ install /tmp/extract/usr/bin/<tool> ~/.local/bin/
 | `icons/icon.ico not found` | 即便 `bundle.active=false` 也要图标；ImageMagick 生成多尺寸 ico，PNG 用 `-depth 8` |
 | `cc-rs: failed to find tool "clang-cl"` | 提供 `clang-cl` 软链（Tauri 的 `embed-resource` 常见） |
 | 首次 `cargo xwin build` 很慢 | 下载 SDK；重跑可断点续用缓存 |
-| Docker 镜像拉不动 | 本机 cargo-xwin 与镜像的 SDK 步骤一样，直接本机跑 |
+| Docker 镜像拉不动 | 宿主机 cargo-xwin 与镜像的 SDK 步骤一样，直接在宿主机跑 |
 
 ## 分发
 

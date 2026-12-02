@@ -6,7 +6,7 @@
 |---|---|---|
 | `code-review-skill` | 无 | 232 行 + 42 个参考文件，内容完整 |
 | `code-reviewer` | 无 | 130 行；与 `code-review-skill`、`open-code-review` 功能重叠 |
-| `excel-automation` | frontmatter 自称 claude-office-skills（MIT），上游 URL 未记录 | xlwings 操作手册；需 Python 包 `xlwings`（Linux 上还依赖 LibreOffice），本机未装；2026-12-02 已修 frontmatter `description`（原为字面量 `">"`） |
+| `excel-automation` | frontmatter 自称 claude-office-skills（MIT），上游 URL 未记录 | xlwings 操作手册；需 Python 包 `xlwings`（Linux 上还依赖 LibreOffice），仓库不随附、需自装；2026-12-02 已修 frontmatter `description`（原为字面量 `">"`） |
 | `find-skills` | 正文提到 `vercel-labs/agent-skills`、`ComposioHQ/awesome-claude-skills` | 134 行；用于发现/安装其他技能 |
 | `hallmark` | 无 | 559 行 + 112 个文件；引用 `../../site/css/tokens.css`、`../../docs/recipes.md`、`../../docs/study-examples.md` 三个缺失文件 |
 | `html-slides` | 同 `excel-automation`（claude-office-skills / MIT，URL 未记录） | HTML 演示文稿生成手册（reveal.js）；2026-12-02 已修 frontmatter `description`（原为字面量 `">"`，导致技能清单不显示描述） |
@@ -15,8 +15,8 @@
 | `m06-error-handling` | 同上 | 167 行 + 5 个文件 |
 | `modern-python` | 正文基于 trailofbits/cookiecutter-python（Apache-2.0），但副本未附许可 | 334 行 + 18 个文件 |
 | `officecli` | 无 | 418 行；OfficeCLI 使用手册 |
-| `pdf` | frontmatter 无 author/license 字段 | 依赖 `reportlab`/`pdfplumber`/`pypdf`（本机未装）；与 zcode 官方插件技能 `pdf:pdf` 同名易混 |
-| `pdf-extraction` | 同 `excel-automation`（claude-office-skills / MIT，URL 未记录） | 仅 SKILL.md 单文件；依赖 `pdfplumber`/`Pillow`（本机未装） |
+| `pdf` | frontmatter 无 author/license 字段 | 依赖 `reportlab`/`pdfplumber`/`pypdf`（需自装）；与 zcode 官方插件技能 `pdf:pdf` 同名易混 |
+| `pdf-extraction` | 同 `excel-automation`（claude-office-skills / MIT，URL 未记录） | 仅 SKILL.md 单文件；依赖 `pdfplumber`/`Pillow`（需自装） |
 | `ppt-visual` | 同 `excel-automation`（claude-office-skills / MIT，URL 未记录） | 设计建议类手册，无外部工具依赖 |
 | `rust-best-practices` | 无 | 95 行 + 11 个文件 |
 | `rust-router` | 无 | 241 行；引用 m01–m15 技能族，本仓库仅含 m01/m06 |

@@ -11,7 +11,7 @@
 | crates.io | `sparse+https://rsproxy.cn/index/` | `~/.cargo/config.toml` | 源替换，checksum 不变 |
 | Go 模块 | `https://goproxy.cn,direct` | `~/.config/go/env` | `GOPROXY` |
 | npm | `https://registry.npmmirror.com/` | `~/.npmrc` | — |
-| PyPI | `https://pypi.tuna.tsinghua.edu.cn/simple` | `~/.config/uv/uv.toml` 或 pip 配置 | 用 uv 时配 `index-url`（实测本机 uv 0.11.16；`default-index` 字段名仅见于更新版本） |
+| PyPI | `https://pypi.tuna.tsinghua.edu.cn/simple` | `~/.config/uv/uv.toml` 或 pip 配置 | 用 uv 时配 `index-url`（uv 0.11.16 实测：顶层接受 `index-url`、不认 `default-index`；换版本以 uv 文档为准） |
 | Python 解释器 | `python-build-standalone` 镜像 | `uv.toml` | — |
 | Maven | `https://maven.aliyun.com/repository/public` | `~/.m2/settings.xml` | — |
 | apt | 就近的 `cn.archive.ubuntu.com` 等 | `/etc/apt/sources.list.d` | — |

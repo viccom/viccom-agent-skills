@@ -27,7 +27,7 @@ viccom-agent-skills/
 │       ├── validate.sh                    # 包自检（JSON/shell/链接/密钥/门禁回归）
 │       ├── templates/                     # 机器 profile/记忆/MCP/hooks/门禁/体检
 │       ├── guides/                        # 工作流/反理性化/skill 编写/交叉编译/镜像/编译资源/坑
-│       └── archive/                       # 原始机器记忆快照（非可移植）
+│       └── archive/                       # 脱敏后的机器记忆快照（非可移植）
 ├── claude-code/         # Claude Code 提示词体系文档与可移植全局指令
 │   ├── prompt-design.md # Claude Code 2.1.333 提示词体系设计（版本相关，非可移植）
 │   ├── custom-provider-and-privileged-shell.md  # 自定义接入与高权限 shell（机器相关，非可移植）
@@ -76,16 +76,16 @@ viccom-agent-skills/
 - `validate.sh` —— 包自检：JSON/shell/链接/密钥/质量门禁回归。
 - `templates/` —— 机器 profile、原生记忆、MCP/hooks、质量门禁、体检脚本模板。
 - `guides/` —— spec 工作流、workflow 约定、反理性化表、skill 编写规范、交叉编译、国内镜像、共享机编译策略、通用坑（8 篇）。
-- `archive/` —— 原始 ai-memory/jcode 机器快照，**非可移植**，仅供追溯。
+- `archive/` —— ai-memory/jcode 机器快照（入库前已脱敏：主机名、账号、端口、邮箱、私有仓库与项目名替换为占位符），**非可移植**，仅供追溯。
 
 维护规则：
 
 - **本机源文件保持原样**；仓库副本是可移植策略，不能用源文件直接覆盖。
 - **ZCode 只加载全局 `~/.zcode/AGENTS.md` + 会话 workspace 最近一个 `AGENTS.md`**；项目规则放 workspace 根，子目录规则并入根文件或把子目录作为 workspace 打开。`CLAUDE.md` 默认不读。
 - 机器事实放 `machine-profile.md`（每台机器自己的，不进仓库）；项目事实放项目级 `AGENTS.md`；跨项目规则才放 `AGENTS.md`。
-- 不把技能目录、主机名、端口、token 写进 `AGENTS.md`；原始机器事实放 `archive/`。
+- 不把技能目录、主机名、端口、token 写进 `AGENTS.md`；原始机器事实放本机 `machine-profile.md`，确需入库的快照放 `archive/` 并先脱敏。
 - 更新流程：从源文件/记忆页提取可移植内容 → 去掉机器事实与凭据 → 用 `grep` 检查本机路径 → 更新 `AGENTS.md`/`guides`/`templates`。
-- 改动本包后跑 `bash zcode/global-instruction/validate.sh`；它检查 JSON/shell/链接/密钥，并回归测试质量门禁是否会漏掉暂存区密钥。
+- 改动本包后跑 `bash zcode/global-instruction/validate.sh`；它检查 JSON/shell/链接/密钥与机器标识（含 `archive/`），并回归测试质量门禁是否会漏掉暂存区密钥。
 - 公开可见；**不得放入密钥、token 或凭据**。
 
 ## ZCode 提示词体系文档
@@ -111,7 +111,7 @@ viccom-agent-skills/
 维护规则：
 
 - **本机 live 文件是适配版**：`~/.claude/CLAUDE.md` = 包 §0-§10（逐字一致）+ 本机头部声明 + §11 本机适配（`@RTK.md` import、编码团队情况、工作环境、落地物路径、Agent Comms）。**不要用仓库副本直接覆盖 live 文件**；改全局策略先改包，再同步 live 的 §0-§10。
-- **基线 Claude Code 2.1.333**（本机当前运行且已复核；上游 2.1.334 已于 2026-12-01 发布，但本机 `claude update` 因 `downloads.claude.ai` 403 未能升级，基线不取未验证版本；包最低验证版本仍为 2.1.259）：2.1.333 已直读 `AGENTS.md`（2.1.277+），并有 `/doctor prompt-audit`（2.1.283+）。仓库根 `AGENTS.md` 会被注入，可能与项目 `CLAUDE.md` 叠加；改动指令布局时按 [`claude-code/prompt-design.md`](claude-code/prompt-design.md) §3 复核。
+- **基线 Claude Code 2.1.333**（已运行复核；基线只取已验证的版本，包最低验证版本仍为 2.1.259）：2.1.333 已直读 `AGENTS.md`（2.1.277+），并有 `/doctor prompt-audit`（2.1.283+）。仓库根 `AGENTS.md` 会被注入，可能与项目 `CLAUDE.md` 叠加；改动指令布局时按 [`claude-code/prompt-design.md`](claude-code/prompt-design.md) §3 复核。
 - Claude Code 加载机制与 ZCode 不同：cwd 到根**全链拼接**、子目录懒加载、`CLAUDE.local.md`、`~/.claude/rules/`（含 `paths:`）、auto memory 每仓库目录——放置规则见包 `README.md`，不要照搬 zcode 的"最近一个"结论。
 - 机器事实与技能路由放本机 `machine-profile.md` / `skill-routing.md`，不进包；`~/.claude/skill-routing.md` 与 `~/.zcode/skill-routing.md` 按宿主各自维护。
 - 改动本包后跑 `bash claude-code/global-instruction/validate.sh`。
@@ -123,9 +123,9 @@ viccom-agent-skills/
 
 ## 自定义接入与高权限 Shell
 
-[`codex/custom-provider-and-privileged-shell.md`](codex/custom-provider-and-privileged-shell.md) 记录 Codex 的非官方 API 接入：`[model_providers.*]`、`base_url`/`env_key`/`wire_api`、`model_catalog_json` 目录字段、本机模型列表、验证与故障排查，以及 `codexx`（`--dangerously-bypass-approvals-and-sandbox`）别名能做什么、不能保证什么。含脱敏本机配置，不含 token；版本/机器相关，不属于可移植包。
+[`codex/custom-provider-and-privileged-shell.md`](codex/custom-provider-and-privileged-shell.md) 记录 Codex 的非官方 API 接入：`[model_providers.*]`、`base_url`/`env_key`/`wire_api`、`model_catalog_json` 目录字段、模型列表的查法、验证与故障排查，以及 `codexx`（`--dangerously-bypass-approvals-and-sandbox`）别名能做什么、不能保证什么。示例一律用占位符，不含 token；版本相关，不属于可移植包。
 
-[`claude-code/custom-provider-and-privileged-shell.md`](claude-code/custom-provider-and-privileged-shell.md) 记录 Claude Code 2.1.333 的 Anthropic 兼容网关接入：`ANTHROPIC_BASE_URL`/`ANTHROPIC_AUTH_TOKEN`、模型别名映射、上下文/推理/超时变量、本机实测的环境变量优先级，以及 `claudex`（`--dangerously-skip-permissions`）的边界（root/sudo 会被拒绝、`--restricted` 会拒绝 bypass）。含脱敏配置，不含 token。
+[`claude-code/custom-provider-and-privileged-shell.md`](claude-code/custom-provider-and-privileged-shell.md) 记录 Claude Code 2.1.333 的 Anthropic 兼容网关接入：`ANTHROPIC_BASE_URL`/`ANTHROPIC_AUTH_TOKEN`、模型别名映射、上下文/推理/超时变量、实测的环境变量优先级，以及 `claudex`（`--dangerously-skip-permissions`）的边界（root/sudo 会被拒绝、`--restricted` 会拒绝 bypass）。示例一律用占位符，不含 token。
 
 两篇文档都记录了会话历史（Codex rollout / Claude JSONL）可能落明文凭据的风险、检测脚本与轮换/清理顺序。
 
@@ -176,10 +176,13 @@ viccom-agent-skills/
 | 禁止 | 替代 |
 |---|---|
 | `/opt/1panel` | `<install_dir>`，由探测脚本给出 |
-| `192.168.1.10` | `<host>` / 探测结果 |
+| `192.0.2.10` | `<host>` / 探测结果 |
 | `example.com` 之外的真实域名 | 一律用 `example.com` / `example.test` |
 | 具体端口（除非是协议固定的） | 从探测结果或 API 查询取 |
 | 真实 API Key、密码、token | 绝不出现；只写文件路径与权限要求 |
+| 真实账号、邮箱、主机名 | `<user>`、`<owner>@<email-domain>`、`<host>` |
+
+示例 IP 用文档专用网段（`192.0.2.0/24`、`198.51.100.0/24`），示例域名用 `example.com`。
 
 **检查方法（仅自有技能，第三方技能不适用；允许 `127.0.0.1`/`::1` 回环地址）**：
 
@@ -220,6 +223,20 @@ grep -rnE '([0-9]{1,3}\.){3}[0-9]{1,3}|[a-z0-9-]+\.(com|top|cn|net|org)' \
 - 凭据文件权限 `0600`
 - 错误信息要可操作：「run scripts/p1detect.py --write」而非「config missing」
 
+### 6. 文档里的环境信息
+
+本仓库要能搬到别的机器，会提交的文档只保留**换机器、换版本后仍然成立**的内容。动笔前先分三类：
+
+| 内容 | 放哪里 | 例子 |
+|---|---|---|
+| 机制、规则、方法、可移植命令 | 仓库正文；用占位符或版本条件表述 | `~/.claude/projects/<project-slug>/`、「2.1.333 实测」 |
+| 机器值：真实路径、账号、端口、主机名、邮箱、网关/模型映射、本机清单 | 每台机器自己的 `machine-profile.md`，或仓库根 `local/`（已 gitignore） | 路由组名、网关端口 |
+| 原始机器快照（追溯用） | `*/global-instruction/archive/`，入库前脱敏 | 改写前的全局指令 |
+
+- **带日期的本机过程叙述**（升级失败、网络不可达、下载速度、"本机已于某日创建…"）不进可移植面：三个包的 `README.md`/`guides`/`templates`、根 `AGENTS.md`/`README.md`、`third-party/`。确需记录时压成「复核日期 + 版本 + 结论」，放进对应宿主的机器相关文档。
+- `*/prompt-design.md` 与 `*/custom-provider-and-privileged-shell.md` 是版本/机器相关文档，允许带版本与日期的观测数值，但同样不得出现真实路径、账号、端口、模型名；复现命令里的路径与 slug 要现算或用占位符。
+- 机器值不是机密时也一样外移：它在别的机器上不成立，而且当天就会过期（同一个表里混进两个日期的观测后自相矛盾）。
+
 ## 自检清单
 
 提交前跑一遍：
@@ -259,6 +276,11 @@ bash claude-code/global-instruction/validate.sh
 
 # 9. codex 可移植策略包自检（JSON/TOML/shell/链接/密钥/预算/门禁回归）
 bash codex/global-instruction/validate.sh
+
+# 10. 机器标识残留（skills/、archive/ 之外的全部已跟踪文件；应无输出，git grep 无命中时退出码为 1）
+#     正则里的 [m] [r] [o] 是为了不让这条命令匹配到它自己
+git grep -nE '(/ho[m]e/|/Use[r]s/|(^|[^A-Za-z0-9._-])/ro[o]t/|[A-Za-z0-9._-]+@[A-Za-z0-9-]+\.[A-Za-z]{2,}|127\.0\.0\.1:[0-9]{2,5}|192\.168\.|(^|[^0-9])10\.[0-9]+\.[0-9]+\.[0-9]+)' \
+  -- . ':!skills' ':!*/global-instruction/archive/*' ':!*/validate.sh'
 ```
 
 ## 提交约定
@@ -278,13 +300,14 @@ bash codex/global-instruction/validate.sh
 Repository conventions for agents and contributors:
 
 - Root is a **container**, not a skill. Each `skills/<name>/` is independently distributable.
-- `zcode/global-instruction/` is a **portable** ZCode global-policy package: `AGENTS.md` (cross-project rules, no machine paths or exhaustive skill catalog), `SEDS.md`, `templates/` (machine profile, memory, MCP/hooks, quality gate, health check), `guides/` (spec workflow, worktree/binary conventions, anti-rationalizations, skill authoring, cross-compile, mirrors, shared-machine builds, pitfalls), `validate.sh` (package self-check and quality-gate regression), and `archive/` (raw machine-specific ai-memory/jcode snapshots, not portable). The live `~/.zcode/AGENTS.md` is left unchanged and must not be overwritten by the repo copy. Machine facts belong in a per-machine `machine-profile.md`, not in the repo policy.
+- `zcode/global-instruction/` is a **portable** ZCode global-policy package: `AGENTS.md` (cross-project rules, no machine paths or exhaustive skill catalog), `SEDS.md`, `templates/` (machine profile, memory, MCP/hooks, quality gate, health check), `guides/` (spec workflow, worktree/binary conventions, anti-rationalizations, skill authoring, cross-compile, mirrors, shared-machine builds, pitfalls), `validate.sh` (package self-check and quality-gate regression), and `archive/` (sanitized machine-specific ai-memory/jcode snapshots, not portable). The live `~/.zcode/AGENTS.md` is left unchanged and must not be overwritten by the repo copy. Machine facts belong in a per-machine `machine-profile.md`, not in the repo policy.
 - `zcode/prompt-design.md` documents the ZCode prompt architecture: built-in prompts, instruction-file discovery, native/ai-memory, skills, MCP, hooks, plugins, subagents and compaction, with evidence levels and reproduction commands.
 - `claude-code/global-instruction/` is a **portable** Claude Code global-policy package symmetric to the zcode one (same §0-§10 policy core; discovery rules, auto memory and config templates adapted to Claude Code mechanics). The live `~/.claude/CLAUDE.md` is the machine adaptation (package §0-§10 + local §11) and must not be overwritten by the repo copy. Claude Code concatenates every ancestor `CLAUDE.md` (not nearest-only), lazy-loads subdirectory files, and reads `CLAUDE.local.md` — see the package README for the placement matrix. Run `bash claude-code/global-instruction/validate.sh` after changes.
 - `codex/global-instruction/` is a **portable** Codex global-policy package adapted to Codex mechanics: `AGENTS.override.md`/`AGENTS.md` global precedence, root→cwd project chain, per-directory overrides, a 32 KiB project budget, no `CLAUDE.md` prompt discovery, no `@import`, and no subdirectory lazy loading. Its `guides/` add anti-rationalizations and skill authoring alongside the shared workflow guides and `codex-harness-inspection`. The live `~/.codex/AGENTS.md` is a copy of the package policy; machine facts live in `~/.codex/machine-profile.md` and `~/.codex/skill-routing.md`. Run `bash codex/global-instruction/validate.sh` after changes.
 - `codex/prompt-design.md` documents the Codex 0.167.1 prompt architecture: model-owned base instructions, incremental WorldState context, AGENTS.md discovery, skills, MCP, hooks, plugins, subagents, memories, compaction and prompt caching, with evidence levels and reproduction commands.
 - `skills/` currently holds 1 first-party skill (`1panel-ops`), 126 licensed vendored third-party skills, and 19 skills with unconfirmed provenance/license (included at the owner's explicit request; see `third-party/UNVERIFIED.md`). Keep vendored content as upstream wrote it; provenance/versions/licenses live in `third-party/SOURCES.md` and `third-party/licenses/`. Upstream capabilities that are useful for coding agents but not vendored as skills (toolchain-bound MCP/CLI projects) are recorded in `third-party/EXTERNAL-CAPABILITIES.md`. Never add a skill whose license or upstream is unclear without the owner's explicit approval.
 - **Never hardcode** machine-specific values (IPs, domains, ports, install paths) in **first-party** skills. Use placeholders resolved by detection scripts.
+- **Keep machine values out of committed docs.** Mechanism, rules and portable commands stay in the repo with placeholders (`<port>`, `<project-slug>`) or version conditions. Real paths, accounts, ports, hostnames, emails, gateway/model mappings and local inventories go to the per-machine `machine-profile.md` or the gitignored `local/`. Dated "on this machine I…" narratives do not go into portable surfaces (package README/guides/templates, root `AGENTS.md`/`README.md`, `third-party/`). Snapshots in `archive/` must be sanitized before commit.
 - **Prefer APIs over generated files.** Document which files are generated and must not be hand-edited.
 - Mark capability boundaries: what the API supports, what needs human action.
 - Destructive operations require explicit user confirmation in the skill docs.

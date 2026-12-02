@@ -29,7 +29,7 @@
 
 - 用 agent 做**网页性能调优**（trace、LCP、Interaction to Next Paint、内存泄漏）、a11y 审计、cookie/会话/认证调试。
 - 需要**比 browser-use 更深的 DevTools 级数据**（trace、source map 堆栈、网络细节）时，作为其补强。
-- 无重前端工作负载时，与本机已有的 browser-use 存在功能重叠，不必优先接入。
+- 无重前端工作负载时，若已装 browser-use 则功能重叠，不必优先接入。
 
 ### 各 harness 接入要点
 
@@ -38,12 +38,12 @@
 - **ZCode**：MCP 配置在 `~/.zcode/cli/config.json` 的 `servers` 段（**不是**上游 README 的 `mcpServers`，照抄会不生效）；stdio server 形如 `{"type":"stdio","command":"npx","args":[...]}`。结构参考 [`zcode/global-instruction/templates/mcp.example.json`](../zcode/global-instruction/templates/mcp.example.json)。
 - **Skills 安装**：有插件市场时走插件（Claude Code `/plugin marketplace add ChromeDevTools/chrome-devtools-mcp`、Gemini CLI `gemini extensions install`）；无插件机制时从 npm 全局包把 `skills/` 子目录拷到对应 agent 技能目录。**技能描述绑定特定工具版本，升级 MCP/CLI 后需同步更新 skills。**
 
-### 本地注意事项（以本机实测为准）
+### 无桌面服务器注意事项（实测）
 
-- 本机为 Ubuntu Server 无桌面，`CHROME_PATH` 指向的 Playwright Chromium（当前 Chrome for Testing 156）已在 headless 下 `--dump-dom` 实测可用；**无桌面不是障碍**，务必用 `--headless`。
-- 上游默认走 `channel=stable`，**不读 `CHROME_PATH`**；本机要指向包装脚本并显式 headless，例如参数：
+- 无桌面的 Ubuntu Server 上，`CHROME_PATH` 指向 Playwright Chromium（实测 Chrome for Testing 156）即可在 headless 下 `--dump-dom`；**无桌面不是障碍**，务必用 `--headless`。
+- 上游默认走 `channel=stable`，**不读 `CHROME_PATH`**；要改用它需要显式指定可执行文件并 headless，例如参数：
   `--executablePath=$CHROME_PATH --headless=true --chrome-arg=--no-sandbox --no-usage-statistics --no-performance-crux`
-  （本机内核不加 `--no-sandbox` 会 SIGSEGV；包装脚本在 headless 时也会自动注入，双份无害。）
+  （部分内核环境下不加 `--no-sandbox` 会 SIGSEGV；包装脚本若在 headless 时也注入，双份无害。）
 - 隐私：默认开启 usage statistics，且性能 trace 的 URL 会发给 Google CrUX API；按上例加 `--no-usage-statistics --no-performance-crux` 关闭，或设 `CHROME_DEVTOOLS_MCP_NO_USAGE_STATISTICS` / `CI`。
 - 上游提供 `--slim`（仅导航/脚本/截图三件套）与按类别开关工具（performance/network/debugging/memory 等），可按场景收敛权限面。
 
@@ -74,7 +74,7 @@ CLI 用法：`search "..."` 检索指南、`retrieve <id>` 按 ID 取指南、`l
 ### 适用场景（什么时候值得用）
 
 - 让 agent 生成**现代 Web 前端代码**时，减少过时/臃肿写法，优先用浏览器原生能力与平台级可访问性。
-- 与本机已装的 `web-design-guidelines`、`design-taste-frontend`、`frontend-design`、`ui-ux-pro-max` 及 addyosmani 包的 `frontend-ui-engineering`、`performance-optimization` 存在重叠；**没有 Web 前端项目时优先级低**。
+- 若已装 `web-design-guidelines`、`design-taste-frontend`、`frontend-design`、`ui-ux-pro-max` 及 addyosmani 包的 `frontend-ui-engineering`、`performance-optimization`，则存在重叠；**没有 Web 前端项目时优先级低**。
 
 ### 各 harness 接入要点
 
@@ -84,8 +84,8 @@ CLI 用法：`search "..."` 检索指南、`retrieve <id>` 按 ID 取指南、`l
 
 ### 本地注意事项
 
-- 安装/更新走国内镜像（本机 npm 已配 `https://registry.npmmirror.com/`），无需直连官方源。
-- 作为内容型 skill 可与本机现有前端设计技能共存；启用前留意同类技能是否重复触发。
+- 安装/更新走国内镜像（如 `https://registry.npmmirror.com/`）即可，无需直连官方源。
+- 作为内容型 skill 可与现有前端设计技能共存；启用前留意同类技能是否重复触发。
 
 ---
 
