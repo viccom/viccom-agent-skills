@@ -102,8 +102,11 @@ fi
 
 section "portable policy"
 if [ -s "$ROOT/CLAUDE.md" ]; then
-  bytes=$(wc -c <"$ROOT/CLAUDE.md")
-  if [ "$bytes" -le 18000 ]; then pass "CLAUDE.md size: ${bytes}B <= 18000B"; else fail "CLAUDE.md size: ${bytes}B > 18000B"; fi
+  # Budget is enforced on the LF-normalized (committed) byte count. A CRLF
+  # checkout (core.autocrlf=true) adds one byte per line and must not fail.
+  bytes=$(tr -d '\r' <"$ROOT/CLAUDE.md" | wc -c)
+  raw_bytes=$(wc -c <"$ROOT/CLAUDE.md")
+  if [ "$bytes" -le 18000 ]; then pass "CLAUDE.md size: ${bytes}B <= 18000B (on-disk ${raw_bytes}B)"; else fail "CLAUDE.md size: ${bytes}B > 18000B (on-disk ${raw_bytes}B)"; fi
   lines=$(wc -l <"$ROOT/CLAUDE.md")
   if [ "$lines" -le 200 ]; then pass "CLAUDE.md lines: ${lines} <= 200"; else fail "CLAUDE.md lines: ${lines} > 200"; fi
 fi
