@@ -1,6 +1,6 @@
 # 全局 Coding Agent 行为约束（ZCode）
 
-> 基线 ZCode 3.17.2；升级大版本后复核 ZCode 的指令发现规则与预算。
+> 基线 ZCode 4.2.1（2026-12-23 复核：全局 + 最近一个 workspace `AGENTS.md`，单文件 100 KiB 硬截断，`CLAUDE.md` 不读）；再升级大版本后复核 ZCode 的指令发现规则与预算。
 > 本文件只放跨项目稳定策略。机器事实见 `machine-profile.md`（`~/.zcode/machine-profile.md`）；项目事实见仓库 `AGENTS.md`；按需流程见 `guides/playbooks/`。
 > 本文件不含 token/密钥。版本、路径、API、工具以当前机器与命令输出为准，不凭记忆。
 
@@ -159,7 +159,7 @@
 - **独立复核**：高风险 diff 至少一个未参与实现的 reviewer；发现必须可复现，只报不修或分离修复。
 
 ## 9. 项目、记忆与机器事实
-- **ZCode 发现规则**：只加载 `~/.zcode/AGENTS.md` + **会话 workspace** 向上最近的**一个** `AGENTS.md`（到仓库根为止；无 git 时到文件系统根）；不叠加仓库根与子目录；`CLAUDE.md` 默认不读。
+- **ZCode 发现规则**：只加载 `~/.zcode/AGENTS.md` + **会话 workspace** 向上最近的**一个** `AGENTS.md`（到仓库根为止；无 git 时到文件系统根）；不叠加仓库根与子目录；`CLAUDE.md` 默认不读；`/init` 只把 `.zcode/AGENTS.md`、`.agents/AGENTS.md` 当隐藏候选，它们同样不会被默认加载。
 - **workspace 锚点**：指令解析锚点是会话 workspace，不是 shell cwd；项目规则放 workspace 根；子目录规则并入根文件，或把子目录作为 workspace 打开。
 - **模板**：用同目录 `SEDS.md` 生成；填项目实际信息后删除不适用段。
 - **长期事实的落点**：项目事实进仓库 `AGENTS.md`/`docs/`；跨项目偏好进本文件；机器事实进 `machine-profile.md`；记忆只存代码里看不出来的长期偏好/约束，引用前先验证，不把常规工作笔记写进记忆。

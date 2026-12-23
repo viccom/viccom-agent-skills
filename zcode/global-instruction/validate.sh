@@ -232,6 +232,28 @@ else
   skip "python3 not found; link checks skipped"
 fi
 
+section "live sync"
+if [ -f "$HOME/.zcode/AGENTS.md" ] && [ "$ROOT" = "$HOME/.zcode/global-instruction" ]; then
+  if command -v python3 >/dev/null 2>&1; then
+    if python3 - "$ROOT/AGENTS.md" "$HOME/.zcode/AGENTS.md" <<'PY'
+import pathlib, sys
+pkg = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
+live = pathlib.Path(sys.argv[2]).read_text(encoding="utf-8")
+prefix = live.split("\n## 12. ", 1)[0].rstrip() + "\n"
+sys.exit(0 if prefix == pkg.rstrip() + "\n" else 1)
+PY
+    then
+      pass "live AGENTS.md before '## 12.' matches installed package"
+    else
+      fail "live AGENTS.md drifted from installed package (rebuild: package AGENTS.md + local '## 12.')"
+    fi
+  else
+    skip "python3 not found; live sync check skipped"
+  fi
+else
+  skip "live sync check only runs from installed ~/.zcode/global-instruction"
+fi
+
 section "quality gate regression"
 if [ "$NO_INTEGRATION" = "--no-integration" ]; then
   skip "integration test disabled by --no-integration"

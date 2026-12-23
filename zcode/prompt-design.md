@@ -3,6 +3,7 @@
 > 版本基线：ZCode 3.17.2（release `3.17.2-linux-x64-88a41b337faa`，release 文件日期 2026-11-02）
 > 调研日期：2026-11-10
 > 适用范围：ZCode 运行时（CLI bundle；同一 bundle 含 `zcode_desktop` surface 分支）；其他版本可能调整常量、根目录或装配顺序。
+> 2026-12-23 复核（ZCode 4.2.1，release `4.2.1-linux-x64-90677883f1b0`）：§3 指令发现规则**未变**——仍为 `~/.zcode/AGENTS.md` + 最近一个 workspace `AGENTS.md`（`resolveUserInstructions`，压缩为 `EXs/DXs/MXs`）、单文件 100 KiB（常量 `CXs = 100 * 1024`）、`CLAUDE.md` 不在 agent bundle 读取路径；内置子代理 `Explore` `injectAgentsMd:false`、`general-purpose` `true` 仍成立。其余章节（Skill/MCP/Hooks/Plugins/记忆/压缩）未按 4.2.1 逐项复核，引用常量名时以当前 bundle 为准。
 
 本文描述 ZCode 在一次模型请求中如何组织提示词：内置提示词、全局/工作路径/仓库/子路径指令文件、原生记忆、ai-memory、Skill、MCP、Hooks、Plugins、Subagents 与压缩（compaction）。文中“已确认”指从本机 bundle 代码、配置或会话记录中直接读到；“推断”指代码路径清楚但未在运行中触发；“未知”会单独列出。
 

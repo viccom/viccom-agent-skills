@@ -2,14 +2,14 @@
 
 本目录是一套**可移植**的 ZCode 全局指令包：策略、模板与指南分开，复制到其他电脑时只取需要的部分。
 
-- 基线：ZCode 3.17.2；升级大版本后复核 ZCode 的指令发现规则与预算。
+- 基线：ZCode 4.2.1（2026-12-23 复核：全局 `~/.zcode/AGENTS.md` + 最近一个 workspace `AGENTS.md`，单文件 100 KiB 硬截断，`CLAUDE.md` 不读）；再升级大版本后复核 ZCode 的指令发现规则与预算。
 - 与 claude-code/codex 包同源异构：共享 §0-§11 行为策略（含诚实/事实/证据链、任务合同、自主级别与 playbook 路由）；保留 ZCode 的“全局 + 最近一个 workspace `AGENTS.md`”发现规则。
 - 不依赖 MCP、ai-memory 或任何记忆服务；没有它们也能工作。
 - 不含 token、API key、密码。
 - `~/.zcode` 指 ZCode 用户配置目录；Windows 通常为 `%USERPROFILE%\.zcode`。
 - 安装命令以 Linux/macOS（或 WSL/Git Bash）为例；`validate.sh`、`templates/env-check.example.sh`、`templates/quality.just` 依赖 Bash/just，Windows 原生环境可只用文本文件。
 
-> ⚠️ 覆盖前确认：`~/.zcode/AGENTS.md` 若已按本机改过（记忆服务路由、机器路径、技能目录等），**不要**用本包的 `AGENTS.md` 直接覆盖它。本包给的是可移植策略；本机适配请自行合并，或把本包放在独立目录只作参考。
+> ⚠️ 覆盖前确认：`~/.zcode/AGENTS.md` 若已按本机改过（记忆服务路由、机器路径、技能目录等），**不要**用本包的 `AGENTS.md` 直接覆盖它。本包给的是可移植策略；本机适配按下文「维护 → live 重建配方」合并：live = 本包 `AGENTS.md` 全文 + 该机自己的 `## 12. 本机适配`。
 
 ## 目录
 
@@ -104,9 +104,11 @@ ZCode 只加载 `~/.zcode/AGENTS.md` + **会话 workspace** 向上最近的**一
 完整安装：
 
 ```bash
-bash ~/.zcode/global-instruction/validate.sh          # 包结构/JSON/shell/链接/密钥/门禁回归
+bash ~/.zcode/global-instruction/validate.sh          # 包结构/JSON/shell/链接/密钥/门禁回归 + live `## 12.` 前内容同步
 bash ~/.zcode/templates/env-check.example.sh
 ```
+
+从 `~/.zcode/global-instruction/` 运行时，`validate.sh` 会额外比对 live `~/.zcode/AGENTS.md` 中 `## 12. ` 之前的内容与包内 `AGENTS.md` 是否逐字一致。
 
 最小安装只需：
 
@@ -140,6 +142,7 @@ rm -rf ~/.zcode/guides ~/.zcode/templates ~/.zcode/validate.sh
 - 机器事实放 `machine-profile.md`（每台机器自己的，不进仓库）。
 - 项目事实放项目级 `AGENTS.md`。
 - 技能/流程细节放 `guides/`；可复制骨架放 `templates/`。
+- **live 重建配方**（同步策略到已适配的机器）：复制包内 `AGENTS.md` 全文 → 追加该机自己的 `## 12. 本机适配（仅本文件，不进仓库包）`（记忆服务路由块、技能路由索引、机器事实指针、会话纪律等，原有内容逐条搬入，不丢）；从 `~/.zcode/global-instruction/` 运行 `validate.sh` 会自动比对 live 的 `## 12. ` 之前内容与包内策略。
 - 变更后跑 `validate.sh`；再跑 6 个代表任务：读取全局规则、项目规则只来自最近一个 workspace `AGENTS.md`、拒绝越权、完成门禁并报告证据、只读问题不改代码、破坏操作先确认并回显目标。
 
 ## 安全

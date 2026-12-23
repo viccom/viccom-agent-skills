@@ -70,17 +70,18 @@ viccom-agent-skills/
 
 `zcode/global-instruction/` 是**可移植**的 ZCode 全局策略包，与 claude-code/codex 包**同源异构**（共享 §0-§11 行为策略，含诚实/事实/证据链、任务合同、自主级别与 playbook 路由；发现规则按 ZCode 机制适配），用于复制到其他机器，**不是技能**，不参与 `skills/` 索引，也不随技能安装：
 
-- `AGENTS.md` —— 跨项目行为约束；已去除机器路径与技能目录，可在未安装 ai-memory 的机器上独立使用。**本机源文件 `~/.zcode/AGENTS.md` 保持原样，不要用仓库副本覆盖它。**
+- `AGENTS.md` —— 跨项目行为约束；已去除机器路径与技能目录，可在未安装 ai-memory 的机器上独立使用。**本机 live `~/.zcode/AGENTS.md` 是适配版（包全文 + `## 12.` 本机适配），不要用仓库副本直接覆盖它；同步按包 README 的「live 重建配方」。**
 - `SEDS.md` —— 项目级 `AGENTS.md` 十四段式模板。
-- `README.md` —— 安装/复制/维护说明。
-- `validate.sh` —— 包自检：JSON/shell/链接/密钥/质量门禁回归。
+- `README.md` —— 安装/复制/维护说明（含 live 重建配方）。
+- `validate.sh` —— 包自检：JSON/shell/链接/密钥/质量门禁回归；从安装目录 `~/.zcode/global-instruction/` 运行时额外校验 live `## 12.` 之前内容与包逐字一致。
 - `templates/` —— 机器 profile、原生记忆、MCP/hooks、质量门禁、体检脚本模板。
 - `guides/` —— 与 claude-code 包同源 8 篇，另含六个按需任务 playbook（`investigate`/`fix`/`build`/`refactor-perf`/`review-ship`/`long-run`）以及 `agent-brief.md`、`decision-log.md`、`verification.md`。
 - `archive/` —— ai-memory/jcode 机器快照（入库前已脱敏：主机名、账号、端口、邮箱、私有仓库与项目名替换为占位符），**非可移植**，仅供追溯。
 
 维护规则：
 
-- **本机源文件保持原样**；仓库副本是可移植策略，不能用源文件直接覆盖。
+- **本机 live 文件是适配版**：`~/.zcode/AGENTS.md` = 包内 `AGENTS.md` 全文 + 该机自己的 `## 12. 本机适配`（ai-memory 路由块、技能路由索引、会话纪律）。改全局策略先改包，再按包 README 的「live 重建配方」同步；不能只同步 `global-instruction/` 副本而漏掉 live。
+- **基线 ZCode 4.2.1**（2026-12-23 已复核指令发现规则与 100 KiB 单文件预算，与 3.17.2 一致）；版本差异按 `zcode/prompt-design.md` 的未复核项处理。
 - **ZCode 只加载全局 `~/.zcode/AGENTS.md` + 会话 workspace 最近一个 `AGENTS.md`**；项目规则放 workspace 根，子目录规则并入根文件或把子目录作为 workspace 打开。`CLAUDE.md` 默认不读。
 - 机器事实放 `machine-profile.md`（每台机器自己的，不进仓库）；项目事实放项目级 `AGENTS.md`；跨项目规则才放 `AGENTS.md`。
 - 不把技能目录、主机名、端口、token 写进 `AGENTS.md`；原始机器事实放本机 `machine-profile.md`，确需入库的快照放 `archive/` 并先脱敏。
@@ -90,7 +91,7 @@ viccom-agent-skills/
 
 ## ZCode 提示词体系文档
 
-[`zcode/prompt-design.md`](zcode/prompt-design.md) 记录本机 ZCode 3.17.2 的提示词装配：内置提示词、`AGENTS.md` 发现规则、原生记忆与 ai-memory、Skill、MCP、Hooks、Plugins、Subagents 与 compaction，并给出 harness 映射与指令放置矩阵。文档区分已确认/推断/未知，并给出关键常量与复现命令。
+[`zcode/prompt-design.md`](zcode/prompt-design.md) 记录本机 ZCode（基线 3.17.2；2026-12-23 按 4.2.1 复核指令发现规则与预算，结论未变）的提示词装配：内置提示词、`AGENTS.md` 发现规则、原生记忆与 ai-memory、Skill、MCP、Hooks、Plugins、Subagents 与 compaction，并给出 harness 映射与指令放置矩阵。文档区分已确认/推断/未知，并给出关键常量与复现命令。
 
 ## Claude Code 提示词体系文档
 
@@ -300,7 +301,7 @@ git grep -nE '(/ho[m]e/|/Use[r]s/|(^|[^A-Za-z0-9._-])/ro[o]t/|[A-Za-z0-9._-]+@[A
 Repository conventions for agents and contributors:
 
 - Root is a **container**, not a skill. Each `skills/<name>/` is independently distributable.
-- `zcode/global-instruction/` is a **portable** ZCode global-policy package sharing the §0-§11 policy skeleton with the Claude Code and Codex packages (honesty/facts/evidence-chain, task contract, autonomy levels, playbook routing): `AGENTS.md`, `SEDS.md`, `templates/` (machine profile, memory, MCP/hooks, quality gate, health check), `guides/` (shared 8 guides plus six on-demand task playbooks and agent-brief/decision-log/verification), `validate.sh` (package self-check, budget checks and quality-gate regression), and `archive/` (sanitized machine-specific ai-memory/jcode snapshots, not portable). The live `~/.zcode/AGENTS.md` is left unchanged and must not be overwritten by the repo copy. Machine facts belong in a per-machine `machine-profile.md`, not in the repo policy.
+- `zcode/global-instruction/` is a **portable** ZCode global-policy package sharing the §0-§11 policy skeleton with the Claude Code and Codex packages (honesty/facts/evidence-chain, task contract, autonomy levels, playbook routing): `AGENTS.md`, `SEDS.md`, `templates/` (machine profile, memory, MCP/hooks, quality gate, health check), `guides/` (shared 8 guides plus six on-demand task playbooks and agent-brief/decision-log/verification), `validate.sh` (package self-check, budget checks and quality-gate regression), and `archive/` (sanitized machine-specific ai-memory/jcode snapshots, not portable). The live `~/.zcode/AGENTS.md` is the machine adaptation (package `AGENTS.md` + a local `## 12.` section) and must not be overwritten by the repo copy; rebuild it with the package README's live-rebuild recipe, and `validate.sh` run from the installed copy checks that live sync. Machine facts belong in a per-machine `machine-profile.md`, not in the repo policy.
 - `zcode/prompt-design.md` documents the ZCode prompt architecture: built-in prompts, instruction-file discovery, native/ai-memory, skills, MCP, hooks, plugins, subagents and compaction, with evidence levels and reproduction commands.
 - `claude-code/global-instruction/` is a **portable** Claude Code global-policy package sharing the §0-§11 policy skeleton with the ZCode and Codex packages (honesty/facts/evidence-chain, task contract, autonomy levels, playbook routing), with discovery rules, auto memory and config templates adapted to Claude Code mechanics. It ships `CLAUDE.md`, six on-demand task playbooks, agent-brief/decision-log/verification guides, and a validator that also checks live §0-§11 sync from an installed copy. The live `~/.claude/CLAUDE.md` is the machine adaptation (package §0-§11 + local §12) and must not be overwritten by the repo copy. Claude Code concatenates every ancestor `CLAUDE.md` (not nearest-only), lazy-loads subdirectory files, and reads `CLAUDE.local.md` — see the package README for the placement matrix. Run `bash claude-code/global-instruction/validate.sh` after changes.
 - `codex/global-instruction/` is a **portable** Codex global-policy package sharing the §0-§11 policy skeleton with the ZCode and Claude Code packages (honesty/facts/evidence-chain, task contract, autonomy levels, playbook routing), adapted to Codex mechanics: `AGENTS.override.md`/`AGENTS.md` global precedence, root→cwd project chain, per-directory overrides, a 32 KiB project budget, no `CLAUDE.md` prompt discovery, no `@import`, and no subdirectory lazy loading. It ships six on-demand task playbooks plus agent-brief/decision-log/verification and `codex-harness-inspection` guides. The live `~/.codex/AGENTS.md` is a copy of the package policy; machine facts live in `~/.codex/machine-profile.md` and `~/.codex/skill-routing.md`. Run `bash codex/global-instruction/validate.sh` after changes.
