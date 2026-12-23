@@ -153,8 +153,11 @@ fi
 
 section "portable policy"
 if [ -s "$ROOT/AGENTS.md" ]; then
-  bytes=$(wc -c <"$ROOT/AGENTS.md")
-  if [ "$bytes" -le 20000 ]; then pass "AGENTS.md size: ${bytes}B <= 20000B"; else fail "AGENTS.md size: ${bytes}B > 20000B"; fi
+  # Budget is enforced on the LF-normalized (committed) byte count. A CRLF
+  # checkout (core.autocrlf=true) adds one byte per line and must not fail.
+  bytes=$(tr -d '\r' <"$ROOT/AGENTS.md" | wc -c)
+  raw_bytes=$(wc -c <"$ROOT/AGENTS.md")
+  if [ "$bytes" -le 20000 ]; then pass "AGENTS.md size: ${bytes}B <= 20000B (on-disk ${raw_bytes}B)"; else fail "AGENTS.md size: ${bytes}B > 20000B (on-disk ${raw_bytes}B)"; fi
   lines=$(wc -l <"$ROOT/AGENTS.md")
   if [ "$lines" -le 240 ]; then pass "AGENTS.md lines: ${lines} <= 240"; else fail "AGENTS.md lines: ${lines} > 240"; fi
 fi

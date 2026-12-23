@@ -31,7 +31,7 @@
 >
 > 📖 Claude Code 提示词体系设计见 [`claude-code/prompt-design.md`](claude-code/prompt-design.md)：2.1.333 的请求分层、内置提示词、CLAUDE.md/AGENTS.md/rules、auto memory、Skill、MCP、Hooks、Plugins、Subagents、Compaction 与缓存，并附本机快照与复现命令。
 >
-> 📖 Codex 提示词体系设计见 [`codex/prompt-design.md`](codex/prompt-design.md)：0.167.1 的模型 base instructions、WorldState 增量上下文、AGENTS.md、Skill、MCP、Hooks、Plugins、Subagents、Memories、Compaction 与 Prompt Caching，并附本机快照与复现命令。
+> 📖 Codex 提示词体系设计见 [`codex/prompt-design.md`](codex/prompt-design.md)：源码基线 0.167.1、运行态复核 0.180.0 的模型 base instructions、WorldState 增量上下文、AGENTS.md、Skill、MCP、Hooks、Plugins、Subagents、Memories、Compaction 与 Prompt Caching，并附本机快照与复现命令。
 >
 > 📖 自定义接入与高权限 Shell：Codex 见 [`codex/custom-provider-and-privileged-shell.md`](codex/custom-provider-and-privileged-shell.md)，Claude Code 见 [`claude-code/custom-provider-and-privileged-shell.md`](claude-code/custom-provider-and-privileged-shell.md)。两篇说明非官方 API/模型配置、接入点配置、验证方法、`codexx`/`claudex` 别名的真实边界与回退方法。
 

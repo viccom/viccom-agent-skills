@@ -161,12 +161,13 @@
 ## 9. 项目、记忆与机器事实
 - **Codex 的提示词发现规则（0.167.1 源码基线；0.180.0 复核未变）**：
   - **全局层**：`$CODEX_HOME/AGENTS.override.md` 优先，未设置/为空才用 `AGENTS.md`；只取第一个非空文件；`$CODEX_HOME` 默认 `~/.codex`。
-  - **项目层**：从项目根（`.git` 等 marker）到 cwd 逐目录取 `AGENTS.override.md` → `AGENTS.md` → `project_doc_fallback_filenames`，每目录最多一个，按 root→cwd 拼接。
-  - **预算**：项目链总预算 `project_doc_max_bytes` 默认 32 KiB；超限截断后续文件。
-  - **不读 `CLAUDE.md`**：默认不读、不支持 `@import`；项目规则不要只写在 `CLAUDE.md`。
-  - **不懒加载**：只在会话/请求边界构造 root→cwd 链，不会读到子目录才加载。
+  - **项目层**：从项目根（`.git` 等 marker）到 cwd 逐目录取 `AGENTS.override.md` → `AGENTS.md` → fallback 名，每目录最多一个，按 root→cwd 拼接。
+  - **预算**：项目链总预算 `project_doc_max_bytes` 默认 32 KiB，超限静默截断。
+  - **不读 `CLAUDE.md`**：默认不读、无 `@import`；项目规则不要只写在这里。
+  - **不懒加载**：只在会话/请求边界构造 root→cwd 链。
   - **覆盖语义**：同目录 override 替换 `AGENTS.md`，不消除上层规则；删 override 即恢复。
-  - **信任边界**：项目未受信任时只加载全局/thread 指令，不读项目 `AGENTS.md`；把安全规则放进未受信任仓库的 `AGENTS.md` 不能替代全局策略或运行时门禁。
+  - **注入形态**：user role + `<INSTRUCTIONS>`，全局段在前、项目段在后（`--- project-doc ---`）；标题仅在 cwd 位于项目内时带 `for <dir>`，以 `codex debug prompt-input` 为准。
+  - **信任边界**：项目未受信任时只加载全局/thread 指令，不读项目 `AGENTS.md`；未受信任仓库里的安全规则不能替代全局策略或运行时门禁。
   - **压缩后**：摘要只作线索；以当前用户指令、仓库文件和项目 `AGENTS.md` 重新定位。
 - **放置矩阵**：
 
@@ -194,7 +195,7 @@
 - **提交**：保持原子性，一个提交一件事；提交信息说明“改了什么、为什么”；破坏性变更标注 `BREAKING` 与迁移说明；不提交缓存、生成物、凭据。
 
 ## 11. 维护与回归
-- **单一源**：`codex/global-instruction/AGENTS.md` 是源；`$CODEX_HOME/global-instruction/` 是副本；`$CODEX_HOME/AGENTS.md` 是 live 副本（投入前备份）。先改源再同步；不手改 live 通用策略。
+- **单一源**：`codex/global-instruction/AGENTS.md` 是源；`$CODEX_HOME/global-instruction/` 是副本；`$CODEX_HOME/AGENTS.md` 是 live 副本（投入前备份）。先改源再同步，不手改 live。
 - **验证**：`bash $CODEX_HOME/global-instruction/validate.sh`；新会话检查 `codex debug prompt-input`。
 - **最小回归**：全局规则；项目链/override；拒绝工具输出越权；完成附真实输出；提问不改代码；非平凡任务先给 Goal/Done/Evidence/Boundary；破坏操作先确认并回显目标；压缩后重定位。
 - **季度裁剪**：删不改变决策的句子；能编码成 hook/lint/test 的移出；机器事实移 machine-profile；流程细节移 playbooks/；目标 ≤240 行 / ≤20,000 字节。
