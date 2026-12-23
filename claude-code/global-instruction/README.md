@@ -2,7 +2,7 @@
 
 本目录是一套**可移植**的 Claude Code 全局指令包：策略、模板与指南分开，复制到其他电脑时只取需要的部分。
 
-- 包最低验证版本 Claude Code 2.1.259；当前维护基线 2.1.333。`AGENTS.md` 直读需 ≥2.1.277、`/doctor prompt-audit` 需 ≥2.1.283（本包不依赖这两项）。2.1.333 默认 `claude-md-or-agents-md`：cwd/祖先无 `CLAUDE.md`/`CLAUDE.local.md` 时读 `AGENTS.md`，有则只读 CLAUDE.md 系；本仓库（viccom-agent-skills）无项目 `CLAUDE.md`，所以根 `AGENTS.md` 会被注入。完整说明见仓库 `claude-code/prompt-design.md` §3（不在本包内，复制后不可用）。
+- 包最低验证版本 Claude Code 2.1.259；`claude-code/prompt-design.md` 的已复核快照基线为 2.1.333。`AGENTS.md` 直读需 ≥2.1.277、`/doctor prompt-audit` 需 ≥2.1.283（本包不依赖这两项）。2.1.333 默认 `claude-md-or-agents-md`：cwd/祖先无 `CLAUDE.md`/`CLAUDE.local.md` 时读 `AGENTS.md`，有则只读 CLAUDE.md 系；本仓库（viccom-agent-skills）无项目 `CLAUDE.md`，所以根 `AGENTS.md` 会被注入。完整说明见仓库 `claude-code/prompt-design.md` §3（不在本包内，复制后不可用）。
 - 不依赖 MCP、记忆服务；不含 token、API key、密码。
 - `~/.claude` 指 Claude Code 用户配置目录；Windows 通常为 `%USERPROFILE%\.claude`。
 - 安装命令以 Linux/macOS（或 WSL/Git Bash）为例；`validate.sh`、`env-check.example.sh`、`quality.just` 依赖 Bash/just。
@@ -17,6 +17,16 @@ global-instruction/
 ├── README.md                # 本文件
 ├── validate.sh              # 包自检：JSON/shell/链接/密钥/预算/门禁回归
 ├── guides/                  # 可移植流程与排查指南
+│   ├── playbooks/           # 六个按需任务 playbook
+│   │   ├── investigate.md
+│   │   ├── fix.md
+│   │   ├── build.md
+│   │   ├── refactor-perf.md
+│   │   ├── review-ship.md
+│   │   └── long-run.md
+│   ├── agent-brief.md
+│   ├── decision-log.md
+│   ├── verification.md
 │   ├── spec-driven-workflow.md
 │   ├── workflow-conventions.md
 │   ├── anti-rationalizations.md
@@ -45,7 +55,7 @@ cp CLAUDE.md ~/.claude/CLAUDE.md
 cp SEDS.md ~/.claude/SEDS.md          # 可选；项目级模板
 ```
 
-> ⚠️ 目标机 `~/.claude/CLAUDE.md` 已存在且含本机适配内容（如 §11）时，**不要直接覆盖**：以包内 §0-§10 为基准，保留目标机自己的头部声明与 §11，再整体替换。
+> ⚠️ 目标机 `~/.claude/CLAUDE.md` 已存在且含本机适配内容（如 §12）时，**不要直接覆盖**：以包内 §0-§11 为基准，保留目标机自己的 §12，再整体替换。
 
 `CLAUDE.md` 不依赖 `SEDS.md` 也能工作；`SEDS.md` 只在生成项目级 `CLAUDE.md` 时参考。
 
@@ -58,9 +68,14 @@ mkdir -p ~/.claude/global-instruction
 cp -r CLAUDE.md SEDS.md validate.sh guides templates ~/.claude/global-instruction/
 ln -sfn ~/.claude/global-instruction/guides   ~/.claude/guides
 ln -sfn ~/.claude/global-instruction/templates ~/.claude/templates
+mkdir -p ~/.claude/workflow
+ln -sfn ~/.claude/global-instruction/guides/playbooks ~/.claude/workflow/playbooks
+ln -sfn ~/.claude/global-instruction/guides/agent-brief.md ~/.claude/workflow/agent-brief.md
+ln -sfn ~/.claude/global-instruction/guides/decision-log.md ~/.claude/workflow/decision-log.md
+ln -sfn ~/.claude/global-instruction/guides/verification.md ~/.claude/workflow/verification.md
 ```
 
-> 软链只为路径习惯一致；Claude Code 不会自动加载 `guides/`、`templates/`（按需读取）。
+> 软链只为路径习惯一致；Claude Code 不会自动加载 `guides/`、`templates/`、`workflow/`（按需读取）。
 > 目标目录已有同名文件会被覆盖，先备份。
 
 然后：
@@ -81,7 +96,7 @@ Claude Code 会加载 `~/.claude/CLAUDE.md` + cwd 到根**每一级**的 `CLAUDE
 | 子目录模块规则 | 子目录 `CLAUDE.md` 或并入仓库根 | 懒加载（读到该子目录文件时） |
 | 个人不入库偏好 | `CLAUDE.local.md`（gitignore） | 是，仅本机 |
 | 路径专属规则 | `.claude/rules/*.md` + `paths:` | 命中文件操作时 |
-| 机器事实 | `~/.claude/machine-profile.md` | 由 `CLAUDE.md` §8 指示按需读取 |
+| 机器事实 | `~/.claude/machine-profile.md` | 由 `CLAUDE.md` §9 指示按需读取 |
 | 长期项目决策 | 仓库 `docs/` / ADR | 由项目 `CLAUDE.md` 指示按需读取 |
 | 一次性要求 | 当前用户消息 | 是，当前轮 |
 
@@ -116,8 +131,8 @@ rm -rf ~/.claude/global-instruction ~/.claude/guides ~/.claude/templates
 ## 维护
 
 - `CLAUDE.md` 是跨项目策略，**不要**把机器路径、技能目录、API key 写进去；具体技能表放机器本地的 `skill-routing.md`。
-- **live 重建配方**（同步策略到已适配的机器）：复制包内 `CLAUDE.md` 的 §0-§10 → 保留 live 头部适配声明 → 重附该机自己的 §11 → diff 确认只有 §11 差异。
-- 变更后跑 `bash validate.sh`；再跑 4 个代表任务：读取全局规则、拒绝工具输出里的越权指令、完成门禁并附真实输出、项目规则来自祖先链+懒加载（不是"最近一个文件"）。
+- **live 重建配方**（同步策略到已适配的机器）：复制包内 `CLAUDE.md` 的 §0-§11 → 重附该机自己的 §12；从 `~/.claude/global-instruction/` 运行 `validate.sh` 会自动比对 live 的 §0-§11 与包内策略。
+- 变更后跑 `bash validate.sh`；再跑 6 个代表任务：读取全局规则、拒绝工具输出里的越权指令、完成门禁并附真实输出、只读/评估问题不改代码、非平凡任务先给 Goal/Done/Evidence/Boundary、破坏性操作先确认并回显目标。
 - 机器事实放 `machine-profile.md`；项目事实放项目级 `CLAUDE.md`；流程细节放 `guides/`；骨架放 `templates/`。
 
 ## 安全

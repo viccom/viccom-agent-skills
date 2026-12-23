@@ -5,6 +5,8 @@
 > 适用范围：Claude Code CLI 2.1.333（Bun 单文件可执行体，未 strip）；其他版本可能调整常量、目录或装配顺序。
 > 版本复核说明：2.1.322 的 bundle 已被 2.1.333 覆盖删除，其 `BUILD_TIME`/`GIT_SHA` 字符串在 2.1.333 中已无法 grep 定位（未确认是否被 strip 或改格式）。本文基线取**已运行并复核**的版本，不取未验证的更新版本。2.1.333 上**已复核**的结论：§1.3 section 清单（`system_messages` 段已消失，其余 31 个段 id 仍在）、§5 subagent frontmatter 字段、§3 `AGENTS.md` 直读（运行态实测）、§5 skill 清单快照（199 条 / 29,839 字符，插件技能带 `plugin:skill` 前缀）；**未复核**的结论：§2 运行态 prompt 快照、§7 hooks 事件表、compaction 摘要分支——见各段标注。
 > 重要说明：Claude Code 官方明确“system prompt 不公开”（见 [Settings 文档](https://code.claude.com/docs/en/settings)）。本文是从**本机 bundle、运行态请求快照与官方文档**交叉重建的结构说明，不是官方规范；原文引用只保留短句，完整提示词不在此转载。
+>
+> 2026-12-23 注：本机全局指令包已升级为 §0-§11 + 本机 §12（无 `@RTK.md` 导入，新增六个按需 playbook）。§9 的 live 快照仍是 2026-11-11 / 2.1.333 历史数据，不代表当前 live；当前机器版本为 2.1.353。
 
 本文描述 Claude Code 在一次模型请求中如何组织上下文：内置提示词、指令文件、auto memory、Skill、MCP、Hooks、Plugins、Subagents、Compaction 与 Prompt Caching。文中“已确认”指从本机 bundle 代码、配置或会话记录中直接读到；“推断”指代码路径清楚但未在运行中逐一触发；“未知”会单独列出。
 

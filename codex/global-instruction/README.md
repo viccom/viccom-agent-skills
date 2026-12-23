@@ -3,14 +3,14 @@
 本目录是一套**可移植**的 Codex 全局指令包：策略、模板与指南分开，复制到其他电脑时只取需要的部分。
 
 - 基线：Codex CLI 0.167.1（源码级结论锚定在 `rust-v0.167.1` tag）；升级大版本后复核指令发现规则、模型 base instructions 与预算。
-- **版本复核（Codex CLI 0.172.0 运行态，2026-12-02）**：§7 的发现规则**未变**——`AGENTS.md` 块仍是 user role + `<INSTRUCTIONS>` 包裹，marker 为 `# AGENTS.md instructions for <dir>`（全局版无 `for <dir>`，且全局段拼在项目段之前）；Skill roots 仍是 `~/.agents/skills` 与 `~/.codex/skills/.system`。**0.167.1 → 0.172.0 的源码级差异未复核**，本包所有 [A] 级结论仍只对 0.167.1 负责。详见仓库 `codex/prompt-design.md`。
+- **版本复核（Codex CLI 0.179.0 源码/运行态，2026-12-23；此前 0.172.0 运行态，2026-12-02）**：§9 的发现规则**未变**——`AGENTS.md` 块仍是 user role + `<INSTRUCTIONS>` 包裹，marker 为 `# AGENTS.md instructions for <dir>`，全局段通过 `--- project-doc ---` 与项目段分隔并位于项目段之前；Skill roots 仍是 `~/.codex/skills`、`~/.agents/skills` 与 `~/.codex/skills/.system`。0.179.0 的 `agents_md.rs` 复核确认 root→cwd 链、同目录 override 与 32 KiB 预算未变；其余 [A] 级结论仍以 0.167.1 为源码基线。详见仓库 `codex/prompt-design.md`。
 - **Codex 侧 skill `description` 的注入长度取决于模型目录来源**（0.172.0 实测）：内置目录硬切到约 86 字符；自定义 `model_catalog_json` 则完整注入，代价是清单段明显变大。若用内置目录，写 skill 时"何时用"的信号必须落在前 86 字符内，见 `guides/skill-authoring.md`。
 - 不依赖 MCP、Memories 或插件服务；没有它们也能工作。
 - 不含 token、API key、密码。
 - `$CODEX_HOME` 默认是 `~/.codex`；Windows 通常为 `%USERPROFILE%\.codex`。
 - 安装命令以 Linux/macOS（或 WSL/Git Bash）为例；`validate.sh`、`templates/env-check.example.sh`、`templates/quality.just` 依赖 Bash/just。
 - 预算：`AGENTS.md` 目标 ≤ 20,000 字节、≤ 240 行；由 `validate.sh` 强制。
-- 与 ZCode / Claude Code 包同源异构：§0-§10 行为策略一致；发现规则、记忆、MCP/hooks/plugins 模板按 Codex 机制适配。差异集中在：`AGENTS.override.md`/`AGENTS.md` 全局优先级、root→cwd 项目链、32 KiB 项目预算、TOML 配置、Memories 默认关闭、Skill 目录预算。
+- 与 ZCode / Claude Code 包同源异构：§0-§11 行为策略一致（含诚实/事实/证据链、任务合同、自主级别与 playbook 路由）；发现规则、记忆、MCP/hooks/plugins 模板按 Codex 机制适配。差异集中在：`AGENTS.override.md`/`AGENTS.md` 全局优先级、root→cwd 项目链、32 KiB 项目预算、TOML 配置、Memories 默认关闭、Skill 目录预算。
 
 > ⚠️ 覆盖前确认：`$CODEX_HOME/AGENTS.md` 若已做本机适配（记忆服务路由、机器路径、技能目录等），**不要**用本包的 `AGENTS.md` 直接覆盖它。本包给的是可移植策略；本机适配请自行合并，或把本包放在独立目录只作参考。
 
@@ -23,6 +23,16 @@ global-instruction/
 ├── README.md                 # 本文件
 ├── validate.sh               # 包自检：JSON/TOML/shell/链接/密钥/预算/门禁回归
 ├── guides/                   # 可移植流程、排查与 Codex harness 观测指南
+│   ├── playbooks/            # 六个按需任务 playbook
+│   │   ├── investigate.md
+│   │   ├── fix.md
+│   │   ├── build.md
+│   │   ├── refactor-perf.md
+│   │   ├── review-ship.md
+│   │   └── long-run.md
+│   ├── agent-brief.md
+│   ├── decision-log.md
+│   ├── verification.md
 │   ├── spec-driven-workflow.md
 │   ├── workflow-conventions.md
 │   ├── anti-rationalizations.md
@@ -85,7 +95,7 @@ ln -sfn "$CODEX_HOME/global-instruction/validate.sh" "$CODEX_HOME/validate.sh"
 
 ## 规则放哪里
 
-Codex 的发现规则（0.167.1）：
+Codex 的发现规则（0.167.1 基线，0.179.0 复核）：
 
 - 全局：`$CODEX_HOME/AGENTS.override.md` → `$CODEX_HOME/AGENTS.md`，只取第一个非空文件。
 - 项目：从项目根（默认 `.git` 等 marker）到 cwd 的每个目录，检查 `AGENTS.override.md` → `AGENTS.md` → `project_doc_fallback_filenames`；每个目录最多一个文件，root→cwd 顺序拼接。
@@ -150,7 +160,7 @@ rm -rf "$CODEX_HOME/global-instruction"
 - 机器事实放 `machine-profile.md`（每台机器自己的，不进仓库）。
 - 项目事实放项目级 `AGENTS.md`；流程细节放 `guides/`；可复制骨架放 `templates/`。
 - live 更新配方：先改包内 `AGENTS.md` → 复制到 `$CODEX_HOME/AGENTS.md` → 保留本机 `machine-profile.md` / `skill-routing.md` → diff 确认只有预期变化。
-- 变更后跑 `validate.sh`；再跑 8 个代表任务：读取全局规则、项目链/override、拒绝越权、完成门禁并报告证据、Skill 触发、Hook 门禁、MCP 路由、压缩后重定位。
+- 变更后跑 `validate.sh`；再跑 11 个代表任务：读取全局规则、项目链/override、拒绝越权、完成门禁并报告证据、只读问题不改代码、非平凡任务先给 Goal/Done/Evidence/Boundary、破坏操作先确认并回显目标、Skill 触发、Hook 门禁、MCP 路由、压缩后重定位。
 
 ## 安全
 

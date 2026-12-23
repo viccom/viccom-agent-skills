@@ -34,6 +34,15 @@ for f in \
   guides/network-mirrors-cn.md \
   guides/shared-machine-build-policy.md \
   guides/pitfalls-generic.md \
+  guides/agent-brief.md \
+  guides/decision-log.md \
+  guides/verification.md \
+  guides/playbooks/investigate.md \
+  guides/playbooks/fix.md \
+  guides/playbooks/build.md \
+  guides/playbooks/refactor-perf.md \
+  guides/playbooks/review-ship.md \
+  guides/playbooks/long-run.md \
   templates/README.md \
   templates/machine-profile.example.md \
   templates/MEMORY.example.md \
@@ -96,17 +105,17 @@ if [ -s "$ROOT/AGENTS.md" ]; then
   bytes=$(wc -c <"$ROOT/AGENTS.md")
   if [ "$bytes" -le 20000 ]; then pass "AGENTS.md size: ${bytes}B <= 20000B"; else fail "AGENTS.md size: ${bytes}B > 20000B"; fi
 fi
-if grep -n 'ai-memory' "$ROOT/AGENTS.md" "$ROOT"/guides/*.md "$ROOT"/templates/*.md >/dev/null 2>&1; then
+if grep -RIn 'ai-memory' "$ROOT/AGENTS.md" "$ROOT/guides" "$ROOT/templates" >/dev/null 2>&1; then
   fail "portable policy/guides/templates mention ai-memory"
 else
   pass "no ai-memory dependency in policy/guides/templates"
 fi
-if grep -n 'CLAUDE\.md' "$ROOT/SEDS.md" "$ROOT"/guides/*.md >/dev/null 2>&1; then
+if grep -RIn 'CLAUDE\.md' "$ROOT/SEDS.md" "$ROOT/guides" >/dev/null 2>&1; then
   fail "SEDS/guides still target CLAUDE.md"
 else
   pass "SEDS/guides do not target CLAUDE.md"
 fi
-if grep -RIn '分层指令文件' "$ROOT/AGENTS.md" "$ROOT"/guides/*.md >/dev/null 2>&1; then
+if grep -RIn '分层指令文件' "$ROOT/AGENTS.md" "$ROOT/guides" >/dev/null 2>&1; then
   fail "stale layered-instruction claim (ZCode loads only the nearest AGENTS.md)"
 else
   pass "no layered-instruction claim"

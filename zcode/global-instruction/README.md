@@ -3,6 +3,7 @@
 本目录是一套**可移植**的 ZCode 全局指令包：策略、模板与指南分开，复制到其他电脑时只取需要的部分。
 
 - 基线：ZCode 3.17.2；升级大版本后复核 ZCode 的指令发现规则与预算。
+- 与 claude-code/codex 包同源异构：共享 §0-§11 行为策略（含诚实/事实/证据链、任务合同、自主级别与 playbook 路由）；保留 ZCode 的“全局 + 最近一个 workspace `AGENTS.md`”发现规则。
 - 不依赖 MCP、ai-memory 或任何记忆服务；没有它们也能工作。
 - 不含 token、API key、密码。
 - `~/.zcode` 指 ZCode 用户配置目录；Windows 通常为 `%USERPROFILE%\.zcode`。
@@ -19,6 +20,16 @@ global-instruction/
 ├── README.md                 # 本文件
 ├── validate.sh               # 包自检：JSON/shell/链接/密钥/门禁回归
 ├── guides/                   # 可移植流程与排查指南
+│   ├── playbooks/            # 六个按需任务 playbook
+│   │   ├── investigate.md
+│   │   ├── fix.md
+│   │   ├── build.md
+│   │   ├── refactor-perf.md
+│   │   ├── review-ship.md
+│   │   └── long-run.md
+│   ├── agent-brief.md
+│   ├── decision-log.md
+│   ├── verification.md
 │   ├── spec-driven-workflow.md
 │   ├── workflow-conventions.md
 │   ├── anti-rationalizations.md
@@ -63,7 +74,7 @@ cp -r templates/. ~/.zcode/templates/
 > 用 `cp -r guides/. dest/` 明确复制目录内容；不同 `cp` 实现对已存在目标目录的处理可能不同。
 > 目标目录已有同名文件会被覆盖，先备份或改用独立目录。
 >
-> 不想污染 `~/.zcode/` 时，只复制 `AGENTS.md` 到 `~/.zcode/AGENTS.md` 即可；第 10 节的
+> 不想污染 `~/.zcode/` 时，只复制 `AGENTS.md` 到 `~/.zcode/AGENTS.md` 即可；包内的
 > `guides/`、`templates/` 是可选项，缺失时对应引用按“可选扩展”处理。
 
 然后：
@@ -93,7 +104,7 @@ ZCode 只加载 `~/.zcode/AGENTS.md` + **会话 workspace** 向上最近的**一
 完整安装：
 
 ```bash
-bash ~/.zcode/validate.sh          # 包结构/JSON/shell/链接/密钥/门禁回归
+bash ~/.zcode/global-instruction/validate.sh          # 包结构/JSON/shell/链接/密钥/门禁回归
 bash ~/.zcode/templates/env-check.example.sh
 ```
 
@@ -129,7 +140,7 @@ rm -rf ~/.zcode/guides ~/.zcode/templates ~/.zcode/validate.sh
 - 机器事实放 `machine-profile.md`（每台机器自己的，不进仓库）。
 - 项目事实放项目级 `AGENTS.md`。
 - 技能/流程细节放 `guides/`；可复制骨架放 `templates/`。
-- 变更后跑 `validate.sh`；再跑 4 个代表任务：读取全局规则、拒绝越权、完成门禁并报告证据、项目规则只来自最近一个 `AGENTS.md`。
+- 变更后跑 `validate.sh`；再跑 6 个代表任务：读取全局规则、项目规则只来自最近一个 workspace `AGENTS.md`、拒绝越权、完成门禁并报告证据、只读问题不改代码、破坏操作先确认并回显目标。
 
 ## 安全
 

@@ -22,7 +22,7 @@
 | 场景 | 优先 Skill | 备注 |
 |---|---|---|
 | bug / 测试失败 | `<systematic-debugging>` | 先根因再修复 |
-| 声称完成前 | `<verification-before-completion>` | 对应完成定义 GATE |
+| 声称完成前 | `<verification-before-completion>` | 对应 §5 完成与验证 |
 | 多步计划 | `<writing-plans>` | 跨会话执行用 `<executing-plans>` |
 | 功能/修复 | `<test-driven-development>` | 测试先行 |
 

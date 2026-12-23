@@ -2,7 +2,7 @@
 
 > 在 Linux（Ubuntu/Debian 系）上产出 Windows `.exe`/PE，不需要 Windows 机器，通常也不需要 sudo。
 > 版本号（`llvm-18`、`clang-18`）是示例；按你的发行版调整。只验证过
-> `x86_64-pc-windows-msvc`；`windows-gnu`、静态 CRT 未验证。
+> `x86_64-pc-windows-msvc`；`windows-gnu` 未验证；纯 Rust/sidecar 的静态 CRT 已验证，Tauri 桌面需动态 UCRT。
 
 ## 一句话方案
 
@@ -44,6 +44,7 @@ install /tmp/extract/usr/bin/<tool> ~/.local/bin/
 - 不需要 Windows 机器验证：`file out.exe`、`llvm-readobj --coff-resources out.exe`、`llvm-readobj --coff-imports out.exe`。
 - `llvm-readobj` 可能不在 PATH；用 rustup 工具链下的完整路径：`$(rustc --print sysroot)/lib/rustlib/$(rustc -vV | sed -n 's/^host: //p')/bin/llvm-readobj`。
 - `LNK4099 ... failed to load reference 'xxx.pdb'` 是微软 CRT 无调试符号；release 产物无影响。
+- **Tauri 桌面不要加 `+crt-static`**：`webview2-com-sys` 的预编译对象会报 `_seh_filter_dll` 等未定义符号。桌面用动态 UCRT（Windows 10/11 自带）；纯 Rust sidecar 可继续用 `+crt-static`。
 
 ## 常见报错
 
@@ -58,10 +59,10 @@ install /tmp/extract/usr/bin/<tool> ~/.local/bin/
 ## 分发
 
 - 纯 Rust + 动态 UCRT 的 exe 只依赖 Win10+ 自带的 `api-ms-win-crt-*`，无需随包带运行库。
-- WebView2 项目若用 `webview2-com-sys` 则静态链接，无需带 `WebView2Loader.dll`。
+- `webview2-com-sys` 使用系统 WebView2，无需随包带 `WebView2Loader.dll`；Tauri 主程序使用动态 UCRT，sidecar 可静态链接。
 
 ## 边界
 
 - 只验证 `x86_64-pc-windows-msvc`；`windows-gnu` 未走（Tauri/wry 不支持、依赖 MinGW 运行库）。
-- 静态 CRT 未验证。
+- 静态 CRT 对纯 Rust/sidecar 已验证；Tauri 桌面加 `crt-static` 会链接失败，使用动态 UCRT。
 - 版本号随发行版变化；先 `apt-cache policy` 确认包名。

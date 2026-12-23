@@ -32,6 +32,15 @@ for f in \
   guides/shared-machine-build-policy.md \
   guides/pitfalls-generic.md \
   guides/codex-harness-inspection.md \
+  guides/agent-brief.md \
+  guides/decision-log.md \
+  guides/verification.md \
+  guides/playbooks/investigate.md \
+  guides/playbooks/fix.md \
+  guides/playbooks/build.md \
+  guides/playbooks/refactor-perf.md \
+  guides/playbooks/review-ship.md \
+  guides/playbooks/long-run.md \
   templates/README.md \
   templates/machine-profile.example.md \
   templates/MEMORY.example.md \
@@ -135,7 +144,7 @@ if [ -s "$ROOT/AGENTS.md" ]; then
   lines=$(wc -l <"$ROOT/AGENTS.md")
   if [ "$lines" -le 240 ]; then pass "AGENTS.md lines: ${lines} <= 240"; else fail "AGENTS.md lines: ${lines} > 240"; fi
 fi
-for marker in '## 0.' '## 1.' '## 7.' '## 10.'; do
+for marker in '## 0.' '## 1.' '## 7.' '## 10.' '## 11.'; do
   if grep -qF "$marker" "$ROOT/AGENTS.md"; then pass "AGENTS.md section: $marker"; else fail "AGENTS.md missing section: $marker"; fi
 done
 if grep -qF 'AGENTS.override.md' "$ROOT/AGENTS.md" && grep -qF 'project_doc_max_bytes' "$ROOT/AGENTS.md"; then
@@ -148,20 +157,26 @@ if grep -n '^@' "$ROOT/AGENTS.md" "$ROOT/SEDS.md" >/dev/null 2>&1; then
 else
   pass "no ^@ import lines in policy/SEDS"
 fi
-if grep -RIn 'ai-memory' "$ROOT/AGENTS.md" "$ROOT/SEDS.md" "$ROOT"/guides/*.md "$ROOT"/templates/*.md >/dev/null 2>&1; then
+if grep -RIn 'ai-memory' "$ROOT/AGENTS.md" "$ROOT/SEDS.md" "$ROOT/guides" "$ROOT/templates" >/dev/null 2>&1; then
   fail "portable policy/guides/templates mention ai-memory"
 else
   pass "no ai-memory dependency in policy/guides/templates"
 fi
-if grep -RInE 'ZCode|zcode|最近一个|只加载最近' "$ROOT/AGENTS.md" "$ROOT/SEDS.md" "$ROOT"/guides/*.md >/dev/null 2>&1; then
+if grep -RInE 'ZCode|zcode|最近一个|只加载最近' "$ROOT/AGENTS.md" "$ROOT/SEDS.md" "$ROOT/guides" >/dev/null 2>&1; then
   fail "wrong-host reference or nearest-only discovery claim found"
 else
   pass "no wrong-host references or nearest-only discovery claims"
 fi
-if grep -RIn 'CLAUDE\.md' "$ROOT"/guides/*.md >/dev/null 2>&1; then
+if grep -RIn 'CLAUDE\.md' "$ROOT/guides" >/dev/null 2>&1; then
   fail "guides still target CLAUDE.md"
 else
   pass "guides do not target CLAUDE.md"
+fi
+if grep -RInE '§5 GATE|证据留存|显式 `/skill`' \
+  "$ROOT/AGENTS.md" "$ROOT/SEDS.md" "$ROOT/guides" "$ROOT/templates" >/dev/null 2>&1; then
+  fail "stale section reference or non-Codex skill invocation found"
+else
+  pass "no stale section references or /skill invocation"
 fi
 if [ -e "$ROOT/machine-profile.md" ] && [ "$IS_LIVE" -eq 0 ]; then
   fail "machine-profile.md must not be committed"

@@ -26,18 +26,18 @@ viccom-agent-skills/
 │       ├── README.md
 │       ├── validate.sh                    # 包自检（JSON/shell/链接/密钥/门禁回归）
 │       ├── templates/                     # 机器 profile/记忆/MCP/hooks/门禁/体检
-│       ├── guides/                        # 工作流/反理性化/skill 编写/交叉编译/镜像/编译资源/坑
+│       ├── guides/                        # 同源 8 篇 + 6 个按需 playbook + agent-brief/decision-log/verification
 │       └── archive/                       # 脱敏后的机器记忆快照（非可移植）
 ├── claude-code/         # Claude Code 提示词体系文档与可移植全局指令
-│   ├── prompt-design.md # Claude Code 2.1.333 提示词体系设计（版本相关，非可移植）
+│   ├── prompt-design.md # Claude Code 提示词体系设计（已复核快照 2.1.333）
 │   ├── custom-provider-and-privileged-shell.md  # 自定义接入与高权限 shell（机器相关，非可移植）
 │   └── global-instruction/
 │       ├── CLAUDE.md                      # 可移植策略（本机 live 是适配版，勿覆盖）
 │       ├── SEDS.md
 │       ├── README.md
-│       ├── validate.sh                    # 包自检（含预算与跨宿主引用检查）
+│       ├── validate.sh                    # 包自检（预算/跨宿主引用/live 同步）
 │       ├── templates/                     # machine-profile/auto-memory/MCP/hooks/plugins/门禁/体检
-│       ├── guides/                        # 与 zcode 包同源 8 篇（工作流/反理性化/skill 编写/交叉编译/镜像/编译资源/坑；spec 工作流已适配 Claude 机制）
+│       ├── guides/                        # 同源 8 篇 + 6 个按需 playbook + agent-brief/decision-log/verification
 │       └── archive/                       # 改写前本机 CLAUDE.md 快照（非可移植）
 ├── codex/               # Codex 提示词体系文档与可移植全局指令
 │   ├── prompt-design.md # Codex 0.167.1 提示词体系设计（版本相关，非可移植）
@@ -48,7 +48,7 @@ viccom-agent-skills/
 │       ├── README.md
 │       ├── validate.sh                    # 包自检（JSON/TOML/shell/链接/密钥/预算/门禁回归）
 │       ├── templates/                     # machine-profile/Memories/MCP/hooks/plugins/skill-routing/门禁/体检
-│       ├── guides/                        # 共享 8 篇 + Codex harness 观测
+│       ├── guides/                        # 同源 8 篇 + 6 个按需 playbook + 指南 + Codex harness 观测
 │       └── archive/                       # 建立前状态说明（非可移植）
 └── skills/
     └── <skill-name>/   # 每个子目录 = 一个独立可分发的技能
@@ -68,14 +68,14 @@ viccom-agent-skills/
 
 ## ZCode 全局指令与模板
 
-`zcode/global-instruction/` 是**可移植**的 ZCode 全局策略包，用于复制到其他机器，**不是技能**，不参与 `skills/` 索引，也不随技能安装：
+`zcode/global-instruction/` 是**可移植**的 ZCode 全局策略包，与 claude-code/codex 包**同源异构**（共享 §0-§11 行为策略，含诚实/事实/证据链、任务合同、自主级别与 playbook 路由；发现规则按 ZCode 机制适配），用于复制到其他机器，**不是技能**，不参与 `skills/` 索引，也不随技能安装：
 
 - `AGENTS.md` —— 跨项目行为约束；已去除机器路径与技能目录，可在未安装 ai-memory 的机器上独立使用。**本机源文件 `~/.zcode/AGENTS.md` 保持原样，不要用仓库副本覆盖它。**
 - `SEDS.md` —— 项目级 `AGENTS.md` 十四段式模板。
 - `README.md` —— 安装/复制/维护说明。
 - `validate.sh` —— 包自检：JSON/shell/链接/密钥/质量门禁回归。
 - `templates/` —— 机器 profile、原生记忆、MCP/hooks、质量门禁、体检脚本模板。
-- `guides/` —— spec 工作流、workflow 约定、反理性化表、skill 编写规范、交叉编译、国内镜像、共享机编译策略、通用坑（8 篇）。
+- `guides/` —— 与 claude-code 包同源 8 篇，另含六个按需任务 playbook（`investigate`/`fix`/`build`/`refactor-perf`/`review-ship`/`long-run`）以及 `agent-brief.md`、`decision-log.md`、`verification.md`。
 - `archive/` —— ai-memory/jcode 机器快照（入库前已脱敏：主机名、账号、端口、邮箱、私有仓库与项目名替换为占位符），**非可移植**，仅供追溯。
 
 维护规则：
@@ -98,23 +98,23 @@ viccom-agent-skills/
 
 ## Claude Code 全局指令与模板
 
-`claude-code/global-instruction/` 是**可移植**的 Claude Code 全局策略包，与 zcode 包**同源异构**（§0-§10 策略一致；发现规则、记忆与配置模板按 Claude Code 机制适配）。不是技能，不随技能安装：
+`claude-code/global-instruction/` 是**可移植**的 Claude Code 全局策略包，与 zcode/codex 包**同源异构**（共享 §0-§11 行为策略，含诚实/事实/证据链、任务合同、自主级别与 playbook 路由；发现规则与模板按 Claude Code 机制适配）。不是技能，不随技能安装：
 
-- `CLAUDE.md` —— 跨项目行为约束（十节：优先级表 / MUST 底线 / 工作流 / 完成定义 GATE / 调试熔断 / 沟通 / 能力路由 / CLAUDE.md 发现规则与 auto memory / 机器环境 / 工作流默认值）。
+- `CLAUDE.md` —— 跨项目行为约束（§0-§11：优先级 / 诚实·事实·证据链 / 安全与授权 / 任务合同与自主级别 / 工作流与 playbook 路由 / 完成与验证 / 调试 / 沟通 / 能力与子代理 / 项目·记忆·机器事实 / 默认值 / 维护）。
 - `SEDS.md` —— 项目级 `CLAUDE.md` 十四段式模板（序言为 Claude 发现规则：祖先链全量拼接 / 子目录懒加载 / `CLAUDE.local.md`）。
 - `README.md` —— 安装（最小/完整）/放置矩阵/新会话自检/卸载/维护（live 重建配方）/安全。
-- `validate.sh` —— 包自检：JSON/shell/链接/密钥 + 预算（≤200 行/18,000B）+ 无 `@` import + 无跨宿主引用 + 门禁回归。
+- `validate.sh` —— 包自检：JSON/shell/链接/密钥 + 预算（≤200 行/18,000B）+ 无 `@` import + 无跨宿主引用 + 门禁回归；从安装目录运行还会校验 live §0-§11 与包内策略同步。
 - `templates/` —— machine-profile、auto memory 说明、MCP/hooks/plugins **合并片段**示例、`quality.just`、体检脚本。
-- `guides/` —— 与 zcode 包同源 8 篇（`spec-driven-workflow.md` 已按 Claude 发现规则适配；`anti-rationalizations.md` 与 `skill-authoring.md` 已同步 Claude 化引用）。
+- `guides/` —— 与 zcode 包同源 8 篇，另含六个按需任务 playbook（`investigate`/`fix`/`build`/`refactor-perf`/`review-ship`/`long-run`）以及 `agent-brief.md`、`decision-log.md`、`verification.md`。
 - `archive/` —— 改写前本机 `~/.claude/CLAUDE.md` 快照，**非可移植**。
 
 维护规则：
 
-- **本机 live 文件是适配版**：`~/.claude/CLAUDE.md` = 包 §0-§10（逐字一致）+ 本机头部声明 + §11 本机适配（`@RTK.md` import、编码团队情况、工作环境、落地物路径、Agent Comms）。**不要用仓库副本直接覆盖 live 文件**；改全局策略先改包，再同步 live 的 §0-§10。
-- **基线 Claude Code 2.1.333**（已运行复核；基线只取已验证的版本，包最低验证版本仍为 2.1.259）：2.1.333 已直读 `AGENTS.md`（2.1.277+），并有 `/doctor prompt-audit`（2.1.283+）。仓库根 `AGENTS.md` 会被注入，可能与项目 `CLAUDE.md` 叠加；改动指令布局时按 [`claude-code/prompt-design.md`](claude-code/prompt-design.md) §3 复核。
+- **本机 live 文件是适配版**：`~/.claude/CLAUDE.md` = 包 §0-§11（逐字一致，无文件头注释）+ §12 本机适配（编码团队、工作环境、落地物路径、Agent Comms、机器事实指针）。**不要用仓库副本直接覆盖 live 文件**；改全局策略先改包，再同步 live 的 §0-§11。
+- **基线 Claude Code 2.1.333**（已运行复核；版本差异按 `claude-code/prompt-design.md` 的未复核项处理）。2.1.333 已直读 `AGENTS.md`（2.1.277+），并有 `/doctor prompt-audit`（2.1.283+）。仓库根 `AGENTS.md` 会被注入，可能与项目 `CLAUDE.md` 叠加；改动指令布局时按 [`claude-code/prompt-design.md`](claude-code/prompt-design.md) §3 复核。
 - Claude Code 加载机制与 ZCode 不同：cwd 到根**全链拼接**、子目录懒加载、`CLAUDE.local.md`、`~/.claude/rules/`（含 `paths:`）、auto memory 每仓库目录——放置规则见包 `README.md`，不要照搬 zcode 的"最近一个"结论。
 - 机器事实与技能路由放本机 `machine-profile.md` / `skill-routing.md`，不进包；`~/.claude/skill-routing.md` 与 `~/.zcode/skill-routing.md` 按宿主各自维护。
-- 改动本包后跑 `bash claude-code/global-instruction/validate.sh`。
+- 改动本包后跑 `bash claude-code/global-instruction/validate.sh`；安装目录下再跑 `bash ~/.claude/global-instruction/validate.sh` 校验 live 同步。
 - 公开可见；**不得放入密钥、token 或凭据**；不要把 live `settings.json`（含真实 token）复制进包或模板。
 
 ## Codex 提示词体系文档
@@ -131,14 +131,14 @@ viccom-agent-skills/
 
 ## Codex 全局指令与模板
 
-`codex/global-instruction/` 是**可移植**的 Codex 全局策略包，与 zcode/claude-code 包同源异构（核心行为策略一致；发现规则、记忆与配置模板按 Codex 机制适配）。不是技能，不随技能安装：
+`codex/global-instruction/` 是**可移植**的 Codex 全局策略包，与 zcode/claude-code 包同源异构（共享 §0-§11 行为策略，含诚实/事实/证据链、任务合同、自主级别与 playbook 路由；发现规则、记忆与配置模板按 Codex 机制适配）。不是技能，不随技能安装：
 
 - `AGENTS.md` —— 跨项目行为约束（优先级 / MUST 底线 / 工作流 / 完成定义 GATE / 调试熔断 / 沟通 / 能力路由 / Codex 指令发现 / 机器环境 / 工作流默认值）。
 - `SEDS.md` —— 项目级 `AGENTS.md` 十四段式模板（序言为 Codex 发现规则：全局 + root→cwd 拼接 / 同目录 override / 32 KiB 预算 / 不读 CLAUDE.md / 不懒加载）。
 - `README.md` —— 安装（最小/完整）/放置矩阵/新会话自检/卸载/维护/安全。
 - `validate.sh` —— 包自检：JSON/TOML/shell/链接/密钥 + 预算（≤240 行/20,000B）+ 无 `@` import + 无跨宿主引用 + 门禁回归。
 - `templates/` —— machine-profile、Memories、MCP TOML、hooks JSON、plugins TOML、skill-routing、精选技能安装脚本、`quality.just`、体检脚本。
-- `guides/` —— 共享 8 篇 + `codex-harness-inspection.md`（共 9 篇）。
+- `guides/` —— 同源 8 篇 + `codex-harness-inspection.md`，另含六个按需任务 playbook（`investigate`/`fix`/`build`/`refactor-perf`/`review-ship`/`long-run`）以及 `agent-brief.md`、`decision-log.md`、`verification.md`。
 - `archive/` —— 建立本包前的状态说明，**非可移植**。
 
 维护规则：
@@ -146,7 +146,7 @@ viccom-agent-skills/
 - **live 文件由包安装**：`~/.codex/AGENTS.md` 是包内 `AGENTS.md` 的副本；`~/.codex/global-instruction/` 保存完整包，`SEDS.md`/`guides`/`templates`/`validate.sh` 用软链。改全局策略先改包，再同步 live 副本。
 - **本机事实分离**：`~/.codex/machine-profile.md` 与 `~/.codex/skill-routing.md` 是本机文件，**不进仓库**；不要把主机、端口、token 写进 `AGENTS.md`。
 - **Codex 发现机制与 ZCode/Claude Code 不同**：全局 `AGENTS.override.md` → `AGENTS.md`；项目根→cwd 逐目录拼接；同目录 override 替换；项目链默认 32 KiB；提示词发现不读 `CLAUDE.md`、不支持 `@import`、子目录不懒加载。
-- 改动本包后跑 `bash codex/global-instruction/validate.sh`，再跑 8 个代表任务：全局规则、项目链/override、越权拒绝、完成门禁证据、Skill 触发、Hook 门禁、MCP 路由、压缩后重定位。
+- 改动本包后跑 `bash codex/global-instruction/validate.sh`，再跑 11 个代表任务：全局规则、项目链/override、拒绝越权、完成门禁并报告证据、只读问题不改代码、非平凡任务先给 Goal/Done/Evidence/Boundary、破坏操作先确认并回显目标、Skill 触发、Hook 门禁、MCP 路由、压缩后重定位。
 - 公开可见；**不得放入密钥、token 或凭据**；不要把 live `config.toml`（可能含 provider 凭据配置）或 `machine-profile.md` 复制进包。
 
 ## 添加一个新技能
@@ -300,10 +300,10 @@ git grep -nE '(/ho[m]e/|/Use[r]s/|(^|[^A-Za-z0-9._-])/ro[o]t/|[A-Za-z0-9._-]+@[A
 Repository conventions for agents and contributors:
 
 - Root is a **container**, not a skill. Each `skills/<name>/` is independently distributable.
-- `zcode/global-instruction/` is a **portable** ZCode global-policy package: `AGENTS.md` (cross-project rules, no machine paths or exhaustive skill catalog), `SEDS.md`, `templates/` (machine profile, memory, MCP/hooks, quality gate, health check), `guides/` (spec workflow, worktree/binary conventions, anti-rationalizations, skill authoring, cross-compile, mirrors, shared-machine builds, pitfalls), `validate.sh` (package self-check and quality-gate regression), and `archive/` (sanitized machine-specific ai-memory/jcode snapshots, not portable). The live `~/.zcode/AGENTS.md` is left unchanged and must not be overwritten by the repo copy. Machine facts belong in a per-machine `machine-profile.md`, not in the repo policy.
+- `zcode/global-instruction/` is a **portable** ZCode global-policy package sharing the §0-§11 policy skeleton with the Claude Code and Codex packages (honesty/facts/evidence-chain, task contract, autonomy levels, playbook routing): `AGENTS.md`, `SEDS.md`, `templates/` (machine profile, memory, MCP/hooks, quality gate, health check), `guides/` (shared 8 guides plus six on-demand task playbooks and agent-brief/decision-log/verification), `validate.sh` (package self-check, budget checks and quality-gate regression), and `archive/` (sanitized machine-specific ai-memory/jcode snapshots, not portable). The live `~/.zcode/AGENTS.md` is left unchanged and must not be overwritten by the repo copy. Machine facts belong in a per-machine `machine-profile.md`, not in the repo policy.
 - `zcode/prompt-design.md` documents the ZCode prompt architecture: built-in prompts, instruction-file discovery, native/ai-memory, skills, MCP, hooks, plugins, subagents and compaction, with evidence levels and reproduction commands.
-- `claude-code/global-instruction/` is a **portable** Claude Code global-policy package symmetric to the zcode one (same §0-§10 policy core; discovery rules, auto memory and config templates adapted to Claude Code mechanics). The live `~/.claude/CLAUDE.md` is the machine adaptation (package §0-§10 + local §11) and must not be overwritten by the repo copy. Claude Code concatenates every ancestor `CLAUDE.md` (not nearest-only), lazy-loads subdirectory files, and reads `CLAUDE.local.md` — see the package README for the placement matrix. Run `bash claude-code/global-instruction/validate.sh` after changes.
-- `codex/global-instruction/` is a **portable** Codex global-policy package adapted to Codex mechanics: `AGENTS.override.md`/`AGENTS.md` global precedence, root→cwd project chain, per-directory overrides, a 32 KiB project budget, no `CLAUDE.md` prompt discovery, no `@import`, and no subdirectory lazy loading. Its `guides/` add anti-rationalizations and skill authoring alongside the shared workflow guides and `codex-harness-inspection`. The live `~/.codex/AGENTS.md` is a copy of the package policy; machine facts live in `~/.codex/machine-profile.md` and `~/.codex/skill-routing.md`. Run `bash codex/global-instruction/validate.sh` after changes.
+- `claude-code/global-instruction/` is a **portable** Claude Code global-policy package sharing the §0-§11 policy skeleton with the ZCode and Codex packages (honesty/facts/evidence-chain, task contract, autonomy levels, playbook routing), with discovery rules, auto memory and config templates adapted to Claude Code mechanics. It ships `CLAUDE.md`, six on-demand task playbooks, agent-brief/decision-log/verification guides, and a validator that also checks live §0-§11 sync from an installed copy. The live `~/.claude/CLAUDE.md` is the machine adaptation (package §0-§11 + local §12) and must not be overwritten by the repo copy. Claude Code concatenates every ancestor `CLAUDE.md` (not nearest-only), lazy-loads subdirectory files, and reads `CLAUDE.local.md` — see the package README for the placement matrix. Run `bash claude-code/global-instruction/validate.sh` after changes.
+- `codex/global-instruction/` is a **portable** Codex global-policy package sharing the §0-§11 policy skeleton with the ZCode and Claude Code packages (honesty/facts/evidence-chain, task contract, autonomy levels, playbook routing), adapted to Codex mechanics: `AGENTS.override.md`/`AGENTS.md` global precedence, root→cwd project chain, per-directory overrides, a 32 KiB project budget, no `CLAUDE.md` prompt discovery, no `@import`, and no subdirectory lazy loading. It ships six on-demand task playbooks plus agent-brief/decision-log/verification and `codex-harness-inspection` guides. The live `~/.codex/AGENTS.md` is a copy of the package policy; machine facts live in `~/.codex/machine-profile.md` and `~/.codex/skill-routing.md`. Run `bash codex/global-instruction/validate.sh` after changes.
 - `codex/prompt-design.md` documents the Codex 0.167.1 prompt architecture: model-owned base instructions, incremental WorldState context, AGENTS.md discovery, skills, MCP, hooks, plugins, subagents, memories, compaction and prompt caching, with evidence levels and reproduction commands.
 - `skills/` currently holds 1 first-party skill (`1panel-ops`), 126 licensed vendored third-party skills, and 19 skills with unconfirmed provenance/license (included at the owner's explicit request; see `third-party/UNVERIFIED.md`). Keep vendored content as upstream wrote it; provenance/versions/licenses live in `third-party/SOURCES.md` and `third-party/licenses/`. Upstream capabilities that are useful for coding agents but not vendored as skills (toolchain-bound MCP/CLI projects) are recorded in `third-party/EXTERNAL-CAPABILITIES.md`. Never add a skill whose license or upstream is unclear without the owner's explicit approval.
 - **Never hardcode** machine-specific values (IPs, domains, ports, install paths) in **first-party** skills. Use placeholders resolved by detection scripts.
