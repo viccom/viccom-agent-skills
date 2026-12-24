@@ -1,7 +1,7 @@
 # Codex Harness 观测方法
 
 > 目标：确认“模型实际看到了什么”，而不是根据 README、记忆或猜测推断。
-> 适用于 Codex CLI 0.167.1 基线（0.179.0 复核）；升级后先复核命令与输出字段。
+> 适用于 Codex CLI 0.167.1 基线（0.180.0 复核）；升级后先复核命令与输出字段。
 
 ## 四层证据
 
@@ -120,7 +120,13 @@ find . -name AGENTS.override.md -o -name AGENTS.md | sort
 Skills：
 
 ```bash
-find "$HOME/.agents/skills" "$CODEX_HOME/skills" -maxdepth 3 -name SKILL.md -print 2>/dev/null | sort
+find -L "$HOME/.agents/skills" "$CODEX_HOME/skills" -maxdepth 3 -name SKILL.md -print 2>/dev/null | sort
+```
+
+技能目录常用软链安装；不加 `-L` 时 `find` 不会进入软链目录。再单独检查安装形态：
+
+```bash
+find "$HOME/.agents/skills" -maxdepth 2 -type l -printf '%p -> %l\n' | sort
 ```
 
 MCP：

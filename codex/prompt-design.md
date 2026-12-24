@@ -1,9 +1,10 @@
 # Codex 提示词体系设计
 
-> 版本基线：Codex CLI **0.167.1**（源码 tag `rust-v0.167.1`，检出 commit `0a94398fa60c4fac0e7659e4213a0a36e613dd46`）—— 本文所有 **[A] 源码级结论只对此 tag 负责**
-> 运行态复核版本：**0.172.0**（2026-12-02）。**0.167.1 → 0.172.0 的源码级差异未复核**（未取到新 tag 源码）；本轮只做运行态（[B]）复核，未复核项逐处标注。
-> 调研日期：2026-11-11（原始）；2026-12-02 版本复核（运行态）
-> 适用范围：Codex CLI（源码 0.167.1 / 运行态复核 0.172.0）、`wire_api = "responses"` 的模型 provider，以及自定义模型目录。其他版本、其他 provider 或其他客户端可能调整角色映射、工具装配与缓存行为。
+> 完整源码基线：Codex CLI **0.167.1**（源码 tag `rust-v0.167.1`，检出 commit `0a94398fa60c4fac0e7659e4213a0a36e613dd46`）—— 未另行标注的 **[A] 结论对此 tag 负责**
+> 指令发现复核：Codex CLI **0.180.0**（源码 tag `rust-v0.180.0`，2026-12-24）—— 复核了 `agents_md.rs`、`agents_md_manager.rs`、`context/user_instructions.rs` 与 `config_toml.rs`
+> 运行态复核版本：**0.180.0**（2026-12-24）；其余 0.167.1 之后未逐项复核的源码差异仍标注为未知
+> 调研日期：2026-11-11（原始）；2026-12-24 指令发现与运行态复核
+> 适用范围：Codex CLI（完整源码 0.167.1 / 指令发现与运行态复核 0.180.0）、`wire_api = "responses"` 的模型 provider，以及自定义模型目录。其他版本、其他 provider 或其他客户端可能调整角色映射、工具装配与缓存行为。
 
 本文描述 Codex 在一次模型请求中如何组织上下文：模型自带的 base instructions、配置注入的 developer instructions、`AGENTS.md`、world-state 指令与上下文、Skill、MCP、Hooks、Plugins、Subagents、Memories、Compaction 与 Prompt Caching。文中“已确认”指从本机运行态、本机安装物或固定源码 tag 直接读到；“推断”指代码路径清楚但本次未实际触发；“未知”单独列出。
 
@@ -29,7 +30,7 @@ Codex 与 ZCode、Claude Code 最大的区别是：它没有一份跨模型固�
 
 | 标记 | 含义 | 本文中的典型来源 |
 |---|---|---|
-| **[A]** | 从固定版本源码直接确认 | `openai/codex` tag `rust-v0.167.1` 的 Rust 源码、模板、常量 |
+| **[A]** | 从固定版本源码直接确认 | `openai/codex` tag `rust-v0.167.1` 的完整源码，以及 `rust-v0.180.0` 的指令发现相关源码 |
 | **[B]** | 从本机运行态直接确认 | `codex --version`、`codex doctor`、`codex debug prompt-input`、`~/.codex/models_catalog.json`、rollout JSONL |
 | **[C]** | 官方文档明确，但未在本机逐项触发 | `developers.openai.com/codex/*`、Responses API prompt caching 文档 |
 | **[D]** | 未确认 | provider/gateway 的角色映射、服务端缓存命中、未触发的特性组合 |
@@ -49,6 +50,17 @@ openai/codex @ rust-v0.167.1
     ├── ext/memories/
     ├── codex-mcp/src/
     └── memories/
+```
+
+指令发现复核的固定源码：
+
+```text
+openai/codex @ rust-v0.180.0
+└── codex-rs/
+    ├── core/src/agents_md.rs
+    ├── core/src/agents_md_manager.rs
+    ├── core/src/context/user_instructions.rs
+    └── config/src/config_toml.rs
 ```
 
 安装物（npm 全局包内；前缀用 `npm root -g` 现查）：
@@ -399,7 +411,9 @@ project docs root -> cwd
 
 `project_doc_max_bytes` 默认 **32 KiB**，在所有执行环境之间共享。超限时后面的文件会被截断，日志会告警。它不是“每个文件 32 KiB”，而是整个项目链加起来的预算。
 
-全局文件与 thread instructions 不受这个项目预算控制；thread instructions 另有约 **10,000 estimated tokens** 的上限，超限直接报错而不是截断。
+全局文件与 thread instructions 不受这个项目预算的截断控制；thread instructions 另有约 **10,000 estimated tokens** 的上限，超限直接报错而不是截断。0.180.0 在组合后的 user/thread/project 指令总大小超过 `project_doc_max_bytes` 时仍会生成告警，但该限制只截断项目文件，不会截断全局或 thread 指令。[A]
+
+0.180.0 还确认：单项目环境继续使用 `# AGENTS.md instructions for <dir>` + `<INSTRUCTIONS>` 的 user 块；`--- project-doc ---` 只出现在 user/internal 指令向项目指令的过渡处。多环境会改用环境标签分组。上述行为来自 `agents_md.rs`、`agents_md_manager.rs` 与 `context/user_instructions.rs`。[A][B]
 
 ### 3.5 信任边界
 
@@ -765,12 +779,13 @@ Codex 的缓存友好策略：
 9. **可观测**：`codex debug prompt-input` 看 input；`codex debug models` 看 model prompt family；`codex features list` 看门控；rollout `WorldStateItem` 看 diff。
 10. **机器事实不入库**：主机、端口、凭据、机器路径放每机器 profile 或 `$CODEX_HOME`，不要放公共 `AGENTS.md` / Skill。
 
-## 9. 本机验证快照（2026-11-11）
+## 9. 本机验证快照（历史；2026-12-24 增量复核）
 
 | 项 | 值 | 证据 |
 |---|---|---|
 | Codex CLI（源码基线） | 0.167.1，tag `rust-v0.167.1` | `git clone --branch rust-v0.167.1` |
 | Codex CLI（运行态复核） | 0.172.0（2026-12-02） | `codex --version` |
+| Codex CLI（当前运行态） | 0.180.0（2026-12-24） | `codex --version` |
 | 源码 tag | `rust-v0.167.1`，commit `0a94398f...` | `git clone --branch rust-v0.167.1` |
 | 二进制 | static-pie ELF, 320 MB, stripped | `file` |
 | 模型 | 网关自定义 slug | `~/.codex/config.toml` |
@@ -802,6 +817,7 @@ Codex 的缓存友好策略：
 | `debug prompt-input`（建立前） | 3 个 input item，32,201 bytes | 本机 probe |
 | `debug prompt-input`（建立后） | 3 个 input item，53,094 bytes；user block 20,322 chars | 本机 probe（2026-11-11） |
 | `debug prompt-input`（2026-12-02 复核） | 3 个 input item，**70,121 bytes**；user block 44,052 B（全局 AGENTS.md 19,981 B + 项目 AGENTS.md 23,490 B，**未触发截断**，全局段在前） | 本机 probe |
+| `debug prompt-input`（2026-12-24 升级后） | 5 个 input item；AGENTS user block **48,687 bytes / 525 lines**（全局 19,884 B + 项目 28,683 B，`--- project-doc ---` 在位，0.180.0 标记可见） | `codex debug prompt-input` + `jq` |
 
 > 快照只记录结构事实，不含 API key/token。2026-11-11 已建立 Codex 全局指令层；§9 中 developer/user 的细项长度来自建立前会话，建立后新请求会同时注入全局 `AGENTS.md` 与项目 `AGENTS.md`（`--- project-doc ---` 分隔）。`codex debug prompt-input` 使用其自己的 invocation config（probe 时为 `workspace-write` + `on-request`），因此 permissions 段的长度会随 invocation config 变化；这不是实现矛盾，而是配置不同。
 
@@ -905,7 +921,7 @@ Codex 的缓存友好策略：
 
 | 常量 | 值 | 作用 |
 |---|---:|---|
-| `project_doc_max_bytes` 默认 | 32 KiB | 全局项目链 AGENTS 总预算 |
+| `project_doc_max_bytes` 默认 | 32 KiB | 项目 AGENTS 内容总预算；全局/thread 不计入截断，但组合超限会告警 |
 | thread instructions 上限 | ~10,000 estimated tokens | host-provided thread 指令；超限报错 |
 | Skill 目录预算 | 2% context，max 10,000 tokens，fallback 8,000 chars | available skills catalog |
 | Skill 单条描述 | 1,024 chars | 超出截断 |

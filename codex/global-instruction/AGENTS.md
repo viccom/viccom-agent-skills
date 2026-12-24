@@ -1,6 +1,6 @@
 # 全局 Coding Agent 行为约束（Codex）
 
-> 基线：Codex CLI 0.167.1（源码 tag `rust-v0.167.1`）；运行态/源码复核 0.179.0。升级大版本后复核指令发现规则、模型 base instructions 与预算。
+> 基线：Codex CLI 0.167.1（完整源码基线）；指令发现经 0.180.0 源码/运行态复核。升级大版本后继续复核规则、base instructions 与预算。
 > 本文件只放跨项目稳定策略。机器事实见 `machine-profile.md`（`$CODEX_HOME/machine-profile.md`）；项目事实见仓库 `AGENTS.md`；按需流程见 `guides/playbooks/`。
 > 本文件不含 token/密钥。版本、路径、API、工具以当前机器与命令输出为准，不凭记忆。
 > Codex 的 base instructions 由模型目录提供；本文件不重写 base，只补充跨项目工程约定。
@@ -159,7 +159,7 @@
 - **独立复核**：高风险 diff 至少一个未参与实现的 reviewer；发现必须可复现，只报不修或分离修复。
 
 ## 9. 项目、记忆与机器事实
-- **Codex 的提示词发现规则（0.167.1 源码基线；0.179.0 复核未变）**：
+- **Codex 的提示词发现规则（0.167.1 源码基线；0.180.0 复核未变）**：
   - **全局层**：`$CODEX_HOME/AGENTS.override.md` 优先，未设置/为空才用 `AGENTS.md`；只取第一个非空文件；`$CODEX_HOME` 默认 `~/.codex`。
   - **项目层**：从项目根（`.git` 等 marker）到 cwd 逐目录取 `AGENTS.override.md` → `AGENTS.md` → `project_doc_fallback_filenames`，每目录最多一个，按 root→cwd 拼接。
   - **预算**：项目链总预算 `project_doc_max_bytes` 默认 32 KiB；超限截断后续文件。

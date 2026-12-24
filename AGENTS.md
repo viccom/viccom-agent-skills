@@ -40,7 +40,7 @@ viccom-agent-skills/
 │       ├── guides/                        # 同源 8 篇 + 6 个按需 playbook + agent-brief/decision-log/verification
 │       └── archive/                       # 改写前本机 CLAUDE.md 快照（非可移植）
 ├── codex/               # Codex 提示词体系文档与可移植全局指令
-│   ├── prompt-design.md # Codex 0.167.1 提示词体系设计（版本相关，非可移植）
+│   ├── prompt-design.md # Codex 0.167.1 完整源码 + 0.180.0 指令发现复核（版本相关，非可移植）
 │   ├── custom-provider-and-privileged-shell.md  # 自定义 provider/模型目录与高权限 shell（机器相关，非可移植）
 │   └── global-instruction/
 │       ├── AGENTS.md                      # 可移植策略（本机 live 由包安装）
@@ -120,7 +120,7 @@ viccom-agent-skills/
 
 ## Codex 提示词体系文档
 
-[`codex/prompt-design.md`](codex/prompt-design.md) 记录本机 Codex 0.167.1 的提示词装配：模型目录提供的 base instructions、WorldState 增量上下文、`AGENTS.md` root→cwd 指令链、Skill、MCP、Hooks、Plugins、Subagents、Memories、Compaction 与 Prompt Caching，并给出本机快照、harness 映射、常量与复现命令。文档区分已确认/推断/未知；版本相关、机器相关，不属于可移植包。
+[`codex/prompt-design.md`](codex/prompt-design.md) 记录 Codex 0.167.1 完整源码基线及 0.180.0 指令发现/运行态复核：模型目录提供的 base instructions、WorldState 增量上下文、`AGENTS.md` root→cwd 指令链、Skill、MCP、Hooks、Plugins、Subagents、Memories、Compaction 与 Prompt Caching，并给出本机快照、harness 映射、常量与复现命令。文档区分已确认/推断/未知；版本相关、机器相关，不属于可移植包。
 
 ## 自定义接入与高权限 Shell
 
@@ -305,7 +305,7 @@ Repository conventions for agents and contributors:
 - `zcode/prompt-design.md` documents the ZCode prompt architecture: built-in prompts, instruction-file discovery, native/ai-memory, skills, MCP, hooks, plugins, subagents and compaction, with evidence levels and reproduction commands.
 - `claude-code/global-instruction/` is a **portable** Claude Code global-policy package sharing the §0-§11 policy skeleton with the ZCode and Codex packages (honesty/facts/evidence-chain, task contract, autonomy levels, playbook routing), with discovery rules, auto memory and config templates adapted to Claude Code mechanics. It ships `CLAUDE.md`, six on-demand task playbooks, agent-brief/decision-log/verification guides, and a validator that also checks live §0-§11 sync from an installed copy. The live `~/.claude/CLAUDE.md` is the machine adaptation (package §0-§11 + local §12) and must not be overwritten by the repo copy. Claude Code concatenates every ancestor `CLAUDE.md` (not nearest-only), lazy-loads subdirectory files, and reads `CLAUDE.local.md` — see the package README for the placement matrix. Run `bash claude-code/global-instruction/validate.sh` after changes.
 - `codex/global-instruction/` is a **portable** Codex global-policy package sharing the §0-§11 policy skeleton with the ZCode and Claude Code packages (honesty/facts/evidence-chain, task contract, autonomy levels, playbook routing), adapted to Codex mechanics: `AGENTS.override.md`/`AGENTS.md` global precedence, root→cwd project chain, per-directory overrides, a 32 KiB project budget, no `CLAUDE.md` prompt discovery, no `@import`, and no subdirectory lazy loading. It ships six on-demand task playbooks plus agent-brief/decision-log/verification and `codex-harness-inspection` guides. The live `~/.codex/AGENTS.md` is a copy of the package policy; machine facts live in `~/.codex/machine-profile.md` and `~/.codex/skill-routing.md`. Run `bash codex/global-instruction/validate.sh` after changes.
-- `codex/prompt-design.md` documents the Codex 0.167.1 prompt architecture: model-owned base instructions, incremental WorldState context, AGENTS.md discovery, skills, MCP, hooks, plugins, subagents, memories, compaction and prompt caching, with evidence levels and reproduction commands.
+- `codex/prompt-design.md` documents the Codex 0.167.1 full-source baseline and the 0.180.0 instruction-discovery/runtime recheck: model-owned base instructions, incremental WorldState context, AGENTS.md discovery, skills, MCP, hooks, plugins, subagents, memories, compaction and prompt caching, with evidence levels and reproduction commands.
 - `skills/` currently holds 1 first-party skill (`1panel-ops`), 126 licensed vendored third-party skills, and 19 skills with unconfirmed provenance/license (included at the owner's explicit request; see `third-party/UNVERIFIED.md`). Keep vendored content as upstream wrote it; provenance/versions/licenses live in `third-party/SOURCES.md` and `third-party/licenses/`. Upstream capabilities that are useful for coding agents but not vendored as skills (toolchain-bound MCP/CLI projects) are recorded in `third-party/EXTERNAL-CAPABILITIES.md`. Never add a skill whose license or upstream is unclear without the owner's explicit approval.
 - **Never hardcode** machine-specific values (IPs, domains, ports, install paths) in **first-party** skills. Use placeholders resolved by detection scripts.
 - **Keep machine values out of committed docs.** Mechanism, rules and portable commands stay in the repo with placeholders (`<port>`, `<project-slug>`) or version conditions. Real paths, accounts, ports, hostnames, emails, gateway/model mappings and local inventories go to the per-machine `machine-profile.md` or the gitignored `local/`. Dated "on this machine I…" narratives do not go into portable surfaces (package README/guides/templates, root `AGENTS.md`/`README.md`, `third-party/`). Snapshots in `archive/` must be sanitized before commit.

@@ -189,7 +189,7 @@ See [`zcode/prompt-design.md`](zcode/prompt-design.md) for the ZCode prompt arch
 
 See [`claude-code/prompt-design.md`](claude-code/prompt-design.md) for the Claude Code 2.1.333 prompt architecture: request layers, built-in prompts, CLAUDE.md/AGENTS.md/rules discovery, auto memory, skills, MCP, hooks, plugins, subagents, compaction and caching, with a machine snapshot and reproduction commands.
 
-See [`codex/prompt-design.md`](codex/prompt-design.md) for the Codex 0.167.1 prompt architecture: model-owned base instructions, incremental WorldState context, AGENTS.md, skills, MCP, hooks, plugins, subagents, memories, compaction and prompt caching, with a machine snapshot and reproduction commands.
+See [`codex/prompt-design.md`](codex/prompt-design.md) for the Codex 0.167.1 full-source baseline and 0.180.0 instruction-discovery/runtime recheck: model-owned base instructions, incremental WorldState context, AGENTS.md, skills, MCP, hooks, plugins, subagents, memories, compaction and prompt caching, with a machine snapshot and reproduction commands.
 
 See [`codex/custom-provider-and-privileged-shell.md`](codex/custom-provider-and-privileged-shell.md) and [`claude-code/custom-provider-and-privileged-shell.md`](claude-code/custom-provider-and-privileged-shell.md) for non-official API/model gateways, local model catalogs, validation steps, and the real limits of the `codexx`/`claudex` high-privilege shell aliases.
 
