@@ -1,5 +1,11 @@
 # Concurrency Debugging
 
+## Table of Contents
+
+- [Goroutine Leaks](#goroutine-leaks)
+- [Race Conditions](#race-conditions)
+- [Deadlocks](#deadlocks)
+
 ## Goroutine Leaks
 
 **Symptoms:** Memory slowly increasing, goroutine count growing, no obvious CPU spike.
@@ -8,11 +14,11 @@
 
 Use pprof goroutine profile (see [pprof.md](./pprof.md)) with `?debug=2` for human-readable output, then look for goroutines stuck in `chan receive`.
 
-Since Go 1.27, the `goroutineleak` profile is stable (the 1.26 `GOEXPERIMENT=goroutineleakprofile` gate is removed). It proves blocked goroutines can never be woken again via GC reachability analysis, with near-zero false positives — but an empty profile does not prove there is no leak: primitives reachable from globals are never reported, and only channel/`select`/`sync` blocking counts (not file/network I/O). Details and pattern catalog: [goroutine-leak-profile.md](../../golang-concurrency/references/goroutine-leak-profile.md).
+The goroutine leak profile (experimental behind `GOEXPERIMENT=goroutineleakprofile` in Go 1.26) is generally available since Go 1.27 — no build flag needed, and it is served at `/debug/pprof/goroutineleak` like any other standard profile.
 
 ```bash
-curl http://localhost:6060/debug/pprof/goroutineleak > leak.prof
-go tool pprof leak.prof   # (pprof) list FuncName — marks the blocking line
+curl http://localhost:6060/debug/pprof/goroutineleak?debug=2
+go tool pprof http://localhost:6060/debug/pprof/goroutineleak
 ```
 
 Keep existing tools: `go.uber.org/goleak` in tests, `runtime.NumGoroutine()` for coarse monitoring, `/debug/pprof/goroutine?debug=2` for stack dumps, and `go test -race ./...` for race checks.

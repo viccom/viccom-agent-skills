@@ -8,7 +8,7 @@
 
 | 分组 | 来源 | 版本固定 | 许可 | 数量 |
 |---|---|---|---|---:|
-| Go 工程 | [samber/cc-skills-golang](https://github.com/samber/cc-skills-golang) | d68d80aec298（2026-11-10 上游 HEAD；各技能 metadata.version 1.2.x） | MIT | 46 |
+| Go 工程 | [samber/cc-skills-golang](https://github.com/samber/cc-skills-golang) | 545e9d9aaf00（2026-12-01 上游 HEAD；各技能 metadata.version 0.2.x–1.5.x，含 Go 1.27） | MIT | 46 |
 | Spring Boot 4 | [rrezartprebreza/spring-boot-skills](https://github.com/rrezartprebreza/spring-boot-skills) | f0c06a0 | MIT | 33 |
 | Java 架构与工程实践 | [decebals/claude-code-java](https://github.com/decebals/claude-code-java) | 0d98fe9 | MIT | 18 |
 | Node / TypeScript / Vue | [antfu/skills](https://github.com/antfu/skills) | 7de210b | MIT | 5 |
@@ -29,7 +29,7 @@
 ## Go 工程
 
 - 上游：https://github.com/samber/cc-skills-golang
-- 版本/固定：d68d80aec298（2026-11-10 上游 HEAD；各技能 metadata.version 1.2.x）
+- 版本/固定：545e9d9aaf00（2026-12-01 上游 HEAD；各技能 metadata.version 0.2.x–1.5.x，含 Go 1.27）
 - 许可：MIT — `third-party/licenses/samber-cc-skills-golang-LICENSE`
 - 技能（46）：`golang-stay-updated`、`golang-dependency-injection`、`golang-dependency-management`、`golang-code-style`、`golang-samber-do`、`golang-samber-hot`、`golang-samber-lo`、`golang-design-patterns`、`golang-project-layout`、`golang-how-to`、`golang-gopls`、`golang-troubleshooting`、`golang-pkg-go-dev`、`golang-benchmark`、`golang-refactoring`、`golang-continuous-integration`、`golang-popular-libraries`、`golang-spf13-cobra`、`golang-spf13-viper`、`golang-naming`、`golang-swagger`、`golang-samber-slog`、`golang-stretchr-testify`、`golang-grpc`、`golang-observability`、`golang-documentation`、`golang-structs-interfaces`、`golang-samber-mo`、`golang-uber-fx`、`golang-lint`、`golang-error-handling`、`golang-data-structures`、`golang-samber-ro`、`golang-context`、`golang-concurrency`、`golang-safety`、`golang-uber-dig`、`golang-performance`、`golang-google-wire`、`golang-security`、`golang-graphql`、`golang-testing`、`golang-cli`、`golang-modernize`、`golang-samber-oops`、`golang-database`
 

@@ -1,5 +1,20 @@
 # Functional Programming and Monads in Go
 
+## Table of Contents
+
+- [What is Functional Programming?](#what-is-functional-programming)
+- [What is a Monad?](#what-is-a-monad)
+  - [The Railway Metaphor](#the-railway-metaphor)
+- [Why Monads Are Valuable in Go](#why-monads-are-valuable-in-go)
+  - [1. Compile-Time Nil Safety (Option)](#1-compile-time-nil-safety-option)
+  - [2. Railway-Oriented Error Handling (Result)](#2-railway-oriented-error-handling-result)
+  - [3. Composable Pipelines](#3-composable-pipelines)
+- [The Three Core Monads](#the-three-core-monads)
+  - [Option — Represents Absence](#option--represents-absence)
+  - [Result — Represents Fallibility](#result--represents-fallibility)
+  - [Either — Represents Alternatives](#either--represents-alternatives)
+- [When to Use mo vs Plain Go](#when-to-use-mo-vs-plain-go)
+
 ## What is Functional Programming?
 
 Functional programming (FP) treats computation as evaluation of mathematical functions. Core principles:
@@ -80,7 +95,7 @@ result := mo.Do(func() Config {
 
 Same logic, less boilerplate. The error path is handled by the monad — any `MustGet()` failure short-circuits to `Err`.
 
-**Note:** Direct `.Map`/`.FlatMap` methods cannot change the type parameter (this is a constraint of the `mo` library's own API; the Go language itself allows generic methods on concrete types since Go 1.27, though they still cannot satisfy interfaces). For type-changing pipelines, use sub-package `result.Pipe` functions or `mo.Do` notation as shown above.
+**Note:** Direct `.Map`/`.FlatMap` methods cannot change the type parameter (Go methods cannot introduce new generic types). For type-changing pipelines, use sub-package `result.Pipe` functions or `mo.Do` notation as shown above.
 
 ### 3. Composable Pipelines
 

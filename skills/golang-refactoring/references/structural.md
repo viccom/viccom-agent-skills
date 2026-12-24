@@ -2,6 +2,22 @@
 
 Go enforces a handful of structural rules at compile time that other languages leave to convention or linting. This file covers the load-bearing ones: why import cycles are a hard error rather than a warning, how to design a package boundary so it doesn't need to be redesigned again, the officially-blessed mechanism for moving a type across packages without breaking every caller at once, and how to evolve an exported API without a flag day.
 
+## Table of Contents
+
+- [Breaking Import Cycles](#breaking-import-cycles)
+  - [1. Consumer-side interface (dependency inversion)](#1-consumer-side-interface-dependency-inversion)
+  - [2. Extract shared types to a new/lower package](#2-extract-shared-types-to-a-newlower-package)
+  - [3. `internal/` packages](#3-internal-packages)
+  - [4. Mediator/bridge package](#4-mediatorbridge-package)
+- [Package Boundary Design](#package-boundary-design)
+  - [Splitting a god package](#splitting-a-god-package)
+- [Moving Types Across Packages: Type Aliases for Gradual Code Repair](#moving-types-across-packages-type-aliases-for-gradual-code-repair)
+- [Exported API Surface and Versioning](#exported-api-surface-and-versioning)
+- [`init()`, Global State, and Package-Level Vars as a Refactoring Target](#init-global-state-and-package-level-vars-as-a-refactoring-target)
+- [Generics — When a Refactor Toward Them Is Warranted](#generics--when-a-refactor-toward-them-is-warranted)
+- [Common Mistakes](#common-mistakes)
+- [Cross-References](#cross-references)
+
 ## Breaking Import Cycles
 
 - Go compiles packages leaf-to-root in dependency order: before compiling package `X`, the compiler must have already finished compiling everything `X` imports, because it needs their compiled type information to type-check `X`.
@@ -159,7 +175,7 @@ retract (
 - When the _behavior_ differs per type — even by one branch — that's an interface, not a generic; a generic with a type switch inside it is usually an interface wearing a disguise.
 - A practical litmus test: reach for a generic when a type parameter would eliminate a type assertion that's currently in the code, and the constraint it needs stays narrow — `comparable`, `cmp.Ordered`, or a small one-method interface.
 - Write the concrete version first; refactor to generic only once the duplication is real and already committed in two or more places, not anticipated for a future third caller that may never arrive.
-- Before Go 1.27, Go had no method-level type parameters. Since Go 1.27, methods on concrete types may declare their own type parameters (enabling fluent generic chaining like `Map[R any]`), but interface methods still cannot and a generic method cannot satisfy an interface — check the module's `go` directive before relying on this.
+- As of this writing, Go has no method-level type parameters, which blocks fluent generic method chaining (`Map` returning a differently-typed receiver) as a design option — plan around that limitation rather than discovering it mid-refactor.
 - Verify a generics migration the same way as any other refactor, no special-casing: `go build ./... && go vet ./...` plus the full test suite for the touched packages.
 
 ## Common Mistakes
