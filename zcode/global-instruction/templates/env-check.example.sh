@@ -138,14 +138,24 @@ for d in "$HOME/.zcode/skills" "$HOME/.agents/skills"; do
 done
 
 section "ZCode global instruction"
-for f in "$HOME/.zcode/AGENTS.md" "$HOME/.zcode/SEDS.md" "$HOME/.zcode/machine-profile.md" "$HOME/.zcode/validate.sh"; do
+for f in "$HOME/.zcode/AGENTS.md" "$HOME/.zcode/machine-profile.md" "$HOME/.zcode/skill-routing.md"; do
   if [ -s "$f" ]; then
     ok "$f"
   else
     warn "$f missing (optional unless you use the portable policy package)"
   fi
 done
-for d in "$HOME/.zcode/guides" "$HOME/.zcode/templates"; do
+# 包目录：规范布局是 ~/.zcode/global-instruction/；旧式合并布局直接在 ~/.zcode/
+pkg="$HOME/.zcode/global-instruction"
+[ -d "$pkg" ] || pkg="$HOME/.zcode"
+for f in "$pkg/SEDS.md" "$pkg/validate.sh"; do
+  if [ -s "$f" ]; then
+    ok "$f"
+  else
+    warn "$f missing (optional; required only for full install)"
+  fi
+done
+for d in "$pkg/guides" "$pkg/templates"; do
   if [ -d "$d" ]; then
     ok "$d"
   else

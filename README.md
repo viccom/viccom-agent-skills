@@ -11,10 +11,10 @@
 
 本仓库收集可直接扔进 Agent 技能目录使用的技能包。每个技能都是**自包含**的：把对应子目录拷走就能用，不依赖仓库里的其它内容。
 
-仓库现有 **146 个技能**：
+仓库现有 **147 个技能**：
 
 - **1 个自有技能**：`1panel-ops`
-- **126 个许可明确的第三方技能**：来自 15 个开源项目，按原样收录。来源、版本固定与许可见 [`third-party/SOURCES.md`](third-party/SOURCES.md)；完整许可文本在 [`third-party/licenses/`](third-party/licenses/)。
+- **127 个许可明确的第三方技能**：来自 16 个开源项目，按原样收录。来源、版本固定与许可见 [`third-party/SOURCES.md`](third-party/SOURCES.md)；完整许可文本在 [`third-party/licenses/`](third-party/licenses/)。
 - **19 个来源/许可未确认的技能**：按仓库所有者要求收录，清单与风险说明见 [`third-party/UNVERIFIED.md`](third-party/UNVERIFIED.md)。
 - 未收录的技能及原因见 [`third-party/EXCLUDED.md`](third-party/EXCLUDED.md)。
 - 上游提供、适合 coding agent 但按约定不作为技能收录的能力，见 [`third-party/EXTERNAL-CAPABILITIES.md`](third-party/EXTERNAL-CAPABILITIES.md)（如 `chrome-devtools-mcp`、Modern Web Guidance）。
@@ -29,9 +29,9 @@
 >
 > 📖 ZCode 提示词体系设计见 [`zcode/prompt-design.md`](zcode/prompt-design.md)：内置提示词、指令文件、记忆、Skill、MCP 的分层与预算，以及 harness 映射与指令放置矩阵。
 >
-> 📖 Claude Code 提示词体系设计见 [`claude-code/prompt-design.md`](claude-code/prompt-design.md)：2.1.333 的请求分层、内置提示词、CLAUDE.md/AGENTS.md/rules、auto memory、Skill、MCP、Hooks、Plugins、Subagents、Compaction 与缓存，并附本机快照与复现命令。
+> 📖 Claude Code 提示词体系设计见 [`claude-code/prompt-design.md`](claude-code/prompt-design.md)：结构快照基线 2.1.333、运行态复核 2.1.357 的请求分层、内置提示词、CLAUDE.md/AGENTS.md/rules、auto memory、Skill、MCP、Hooks、Plugins、Subagents、Compaction 与缓存，并附本机快照与复现命令。
 >
-> 📖 Codex 提示词体系设计见 [`codex/prompt-design.md`](codex/prompt-design.md)：0.167.1 的模型 base instructions、WorldState 增量上下文、AGENTS.md、Skill、MCP、Hooks、Plugins、Subagents、Memories、Compaction 与 Prompt Caching，并附本机快照与复现命令。
+> 📖 Codex 提示词体系设计见 [`codex/prompt-design.md`](codex/prompt-design.md)：源码基线 0.167.1、运行态复核 0.180.0 的模型 base instructions、WorldState 增量上下文、AGENTS.md、Skill、MCP、Hooks、Plugins、Subagents、Memories、Compaction 与 Prompt Caching，并附本机快照与复现命令。
 >
 > 📖 自定义接入与高权限 Shell：Codex 见 [`codex/custom-provider-and-privileged-shell.md`](codex/custom-provider-and-privileged-shell.md)，Claude Code 见 [`claude-code/custom-provider-and-privileged-shell.md`](claude-code/custom-provider-and-privileged-shell.md)。两篇说明非官方 API/模型配置、接入点配置、验证方法、`codexx`/`claudex` 别名的真实边界与回退方法。
 
@@ -55,7 +55,7 @@
 | 工具与运维 | 5 | `1panel-ops`、`ruff`、`open-code-review`、`agent-reach`、`find-skills` |
 | Python | 1 | `modern-python` |
 | 文档 / 办公 | 6 | `officecli`、`excel-automation`、`html-slides`、`pdf-extraction`、`ppt-visual`、`pdf` |
-| **合计** | **146** | |
+| **合计** | **147** | |
 
 #### 完整索引
 
@@ -177,7 +177,7 @@ description: 一句话说明触发场景与能力（Agent 靠它决定是否加�
 
 A collection of self-contained AI agent skills following the `SKILL.md` convention. Drop a subdirectory into your agent's skills folder and it works — no dependency on the rest of this repo.
 
-The repository currently contains **146 skills**: 1 first-party (`1panel-ops`), 126 licensed third-party skills from 15 upstream projects, and 19 skills whose upstream/license could not be confirmed (included at the owner's request; see [`third-party/UNVERIFIED.md`](third-party/UNVERIFIED.md) for the copyright-risk note). Provenance, pinned versions and licenses for the licensed set are in [`third-party/SOURCES.md`](third-party/SOURCES.md); full license texts are in [`third-party/licenses/`](third-party/licenses/). Skills intentionally left out are listed in [`third-party/EXCLUDED.md`](third-party/EXCLUDED.md).
+The repository currently contains **147 skills**: 1 first-party (`1panel-ops`), 127 licensed third-party skills from 16 upstream projects, and 19 skills whose upstream/license could not be confirmed (included at the owner's request; see [`third-party/UNVERIFIED.md`](third-party/UNVERIFIED.md) for the copyright-risk note). Provenance, pinned versions and licenses for the licensed set are in [`third-party/SOURCES.md`](third-party/SOURCES.md); full license texts are in [`third-party/licenses/`](third-party/licenses/). Skills intentionally left out are listed in [`third-party/EXCLUDED.md`](third-party/EXCLUDED.md).
 
 It also contains [`zcode/global-instruction/`](zcode/global-instruction/) — a **portable** ZCode global-policy package (`AGENTS.md`, `SEDS.md`, `templates/`, `guides/`, `validate.sh`) with six on-demand task playbooks plus agent-brief/decision-log/verification guides; it shares the §0-§11 policy skeleton (honesty/facts/evidence-chain, task contract, autonomy levels, playbook routing) with the Claude Code and Codex packages, with discovery rules and templates adapted to ZCode mechanics; `archive/` keeps raw machine-specific snapshots and is not portable. It is **not** an installable skill and contains no secrets.
 
@@ -187,9 +187,9 @@ It also contains [`codex/global-instruction/`](codex/global-instruction/) — a 
 
 See [`zcode/prompt-design.md`](zcode/prompt-design.md) for the ZCode prompt architecture: built-in prompts, instruction-file discovery, memory, skills, MCP, hooks, plugins, subagents and compaction, plus a harness mapping and instruction-placement matrix.
 
-See [`claude-code/prompt-design.md`](claude-code/prompt-design.md) for the Claude Code 2.1.333 prompt architecture: request layers, built-in prompts, CLAUDE.md/AGENTS.md/rules discovery, auto memory, skills, MCP, hooks, plugins, subagents, compaction and caching, with a machine snapshot and reproduction commands.
+See [`claude-code/prompt-design.md`](claude-code/prompt-design.md) for the Claude Code prompt architecture (structural snapshot 2.1.333, runtime re-verified on 2.1.357): request layers, built-in prompts, CLAUDE.md/AGENTS.md/rules discovery, auto memory, skills, MCP, hooks, plugins, subagents, compaction and caching, with a machine snapshot and reproduction commands.
 
-See [`codex/prompt-design.md`](codex/prompt-design.md) for the Codex 0.167.1 prompt architecture: model-owned base instructions, incremental WorldState context, AGENTS.md, skills, MCP, hooks, plugins, subagents, memories, compaction and prompt caching, with a machine snapshot and reproduction commands.
+See [`codex/prompt-design.md`](codex/prompt-design.md) for the Codex 0.167.1 full-source baseline and 0.180.0 instruction-discovery/runtime recheck: model-owned base instructions, incremental WorldState context, AGENTS.md, skills, MCP, hooks, plugins, subagents, memories, compaction and prompt caching, with a machine snapshot and reproduction commands.
 
 See [`codex/custom-provider-and-privileged-shell.md`](codex/custom-provider-and-privileged-shell.md) and [`claude-code/custom-provider-and-privileged-shell.md`](claude-code/custom-provider-and-privileged-shell.md) for non-official API/model gateways, local model catalogs, validation steps, and the real limits of the `codexx`/`claudex` high-privilege shell aliases.
 
@@ -213,7 +213,7 @@ Design goals (first-party skills):
 | Tools & ops | 5 | `1panel-ops`, `ruff`, `open-code-review`, `agent-reach`, `find-skills` |
 | Python | 1 | `modern-python` |
 | Documents / office | 6 | `officecli`, `excel-automation`, `html-slides`, `pdf-extraction`, `ppt-visual`, `pdf` |
-| **Total** | **146** | |
+| **Total** | **147** | |
 
 See the Chinese section above for the full per-category index.
 
@@ -269,6 +269,6 @@ Vendored third-party skills are kept as-is; upstream owns their content and main
 
 ## 许可 / License
 
-本仓库自有内容采用 MIT。126 个第三方技能保留各自上游许可，详见 [`third-party/SOURCES.md`](third-party/SOURCES.md) 与 [`third-party/licenses/`](third-party/licenses/)。另有 19 个来源/许可未确认技能，见 [`third-party/UNVERIFIED.md`](third-party/UNVERIFIED.md)。
+本仓库自有内容采用 MIT。127 个第三方技能保留各自上游许可，详见 [`third-party/SOURCES.md`](third-party/SOURCES.md) 与 [`third-party/licenses/`](third-party/licenses/)。另有 19 个来源/许可未确认技能，见 [`third-party/UNVERIFIED.md`](third-party/UNVERIFIED.md)。
 
-The repository's own content is MIT-licensed. The 126 licensed third-party skills retain their upstream licenses; see [`third-party/SOURCES.md`](third-party/SOURCES.md) and [`third-party/licenses/`](third-party/licenses/). The 19 unverified skills are documented in [`third-party/UNVERIFIED.md`](third-party/UNVERIFIED.md).
+The repository's own content is MIT-licensed. The 127 licensed third-party skills retain their upstream licenses; see [`third-party/SOURCES.md`](third-party/SOURCES.md) and [`third-party/licenses/`](third-party/licenses/). The 19 unverified skills are documented in [`third-party/UNVERIFIED.md`](third-party/UNVERIFIED.md).

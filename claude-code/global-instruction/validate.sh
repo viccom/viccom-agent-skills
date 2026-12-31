@@ -6,6 +6,9 @@ set -euo pipefail
 
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 NO_INTEGRATION="${1:-}"
+# When invoked from an IDE/bare cmd the parent may not export HOME; the live
+# sync gate below then skips instead of tripping `set -u`.
+HOME="${HOME:-}"
 fails=0
 checks=0
 tmp=""
@@ -45,6 +48,7 @@ for f in \
   guides/playbooks/long-run.md \
   templates/README.md \
   templates/machine-profile.example.md \
+  templates/skill-routing.example.md \
   templates/MEMORY.example.md \
   templates/mcp.example.json \
   templates/hooks.example.json \
@@ -102,8 +106,11 @@ fi
 
 section "portable policy"
 if [ -s "$ROOT/CLAUDE.md" ]; then
-  bytes=$(wc -c <"$ROOT/CLAUDE.md")
-  if [ "$bytes" -le 18000 ]; then pass "CLAUDE.md size: ${bytes}B <= 18000B"; else fail "CLAUDE.md size: ${bytes}B > 18000B"; fi
+  # Budget is enforced on the LF-normalized (committed) byte count. A CRLF
+  # checkout (core.autocrlf=true) adds one byte per line and must not fail.
+  bytes=$(tr -d '\r' <"$ROOT/CLAUDE.md" | wc -c)
+  raw_bytes=$(wc -c <"$ROOT/CLAUDE.md")
+  if [ "$bytes" -le 18000 ]; then pass "CLAUDE.md size: ${bytes}B <= 18000B (on-disk ${raw_bytes}B)"; else fail "CLAUDE.md size: ${bytes}B > 18000B (on-disk ${raw_bytes}B)"; fi
   lines=$(wc -l <"$ROOT/CLAUDE.md")
   if [ "$lines" -le 200 ]; then pass "CLAUDE.md lines: ${lines} <= 200"; else fail "CLAUDE.md lines: ${lines} > 200"; fi
 fi
@@ -234,6 +241,25 @@ else
   skip "python3 not found; link checks skipped"
 fi
 
+section "policy references"
+if [ -s "$ROOT/CLAUDE.md" ]; then
+  # Every `~/.claude/global-instruction/<path>` cited by the policy must resolve
+  # inside the package once the package-dir layout is used.
+  refs=$(grep -oE 'global-instruction(/[A-Za-z0-9_./-]*)?' "$ROOT/CLAUDE.md" | sed 's#/$##' | sort -u || true)
+  n_refs=$(printf '%s\n' "$refs" | grep -c . || true)
+  if [ "$n_refs" -ge 1 ]; then
+    pass "CLAUDE.md package references found: $n_refs"
+  else
+    fail "CLAUDE.md cites no global-instruction/ paths (layout references lost?)"
+  fi
+  for ref in $refs; do
+    rel=${ref#global-instruction/}
+    [ -n "$rel" ] || continue
+    if [ "$rel" = "$ref" ]; then continue; fi   # the package dir itself
+    if [ -e "$ROOT/$rel" ]; then pass "ref: $rel"; else fail "CLAUDE.md references missing path: $rel"; fi
+  done
+fi
+
 section "live sync"
 if [ -f "$HOME/.claude/CLAUDE.md" ] && [ "$ROOT" = "$HOME/.claude/global-instruction" ]; then
   if command -v python3 >/dev/null 2>&1; then
@@ -247,7 +273,7 @@ PY
     then
       pass "live CLAUDE.md §0-§11 matches installed package"
     else
-      fail "live CLAUDE.md §0-§11 drifted from installed package"
+      fail "live CLAUDE.md §0-§11 drifted from installed package (rebuild: package §0-§11 + local '## 12.'; see README 维护 → live 重建配方)"
     fi
   else
     skip "python3 not found; live sync check skipped"

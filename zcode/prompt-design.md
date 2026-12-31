@@ -4,6 +4,7 @@
 > 调研日期：2026-11-10
 > 适用范围：ZCode 运行时（CLI bundle；同一 bundle 含 `zcode_desktop` surface 分支）；其他版本可能调整常量、根目录或装配顺序。
 > 2026-12-23 复核（ZCode 4.2.1，release `4.2.1-linux-x64-90677883f1b0`）：§3 指令发现规则**未变**——仍为 `~/.zcode/AGENTS.md` + 最近一个 workspace `AGENTS.md`（`resolveUserInstructions`，压缩为 `EXs/DXs/MXs`）、单文件 100 KiB（常量 `CXs = 100 * 1024`）、`CLAUDE.md` 不在 agent bundle 读取路径；内置子代理 `Explore` `injectAgentsMd:false`、`general-purpose` `true` 仍成立。其余章节（Skill/MCP/Hooks/Plugins/记忆/压缩）未按 4.2.1 逐项复核，引用常量名时以当前 bundle 为准。
+> 2026-12-23 追加复核（ZCode 4.2.1 Windows 构建，`ProductVersion 4.2.1.11467`，bundle `resources/glm/zcode.cjs`）：§3 的发现规则、100 KiB 上限与 `injectAgentsMd` 结论在同一版本号的 Windows bundle 上逐条成立（`CLAUDE.md` 在该 bundle 中出现 0 次）；另亲验三处与 3.17.2 不同的变化——§4.1 原生记忆正文与索引生成方式、§7.1 hook 事件枚举为 7 个（多出 `PermissionRequest`）、`attribution` 仅为错误归因字段（bundle 内没有提交署名/`Co-Authored-By` 相关配置）。其余章节仍未按 4.2.1 逐项复核。
 
 本文描述 ZCode 在一次模型请求中如何组织提示词：内置提示词、全局/工作路径/仓库/子路径指令文件、原生记忆、ai-memory、Skill、MCP、Hooks、Plugins、Subagents 与压缩（compaction）。文中“已确认”指从本机 bundle 代码、配置或会话记录中直接读到；“推断”指代码路径清楚但未在运行中触发；“未知”会单独列出。
 
@@ -339,6 +340,8 @@ Contents of <workspace>/AGENTS.md (project instructions, checked into the codeba
 - 内置 `general-purpose`：`injectAgentsMd: true`。
 - 用户/项目/插件 agent 可在 frontmatter 里设置 `injectAgentsMd: true|false`；默认值取决于 profile 构造，内置之外未逐一验证。
 
+**生效边界** [B]（2026-12-23 实测）：子代理拿到的是**父会话的指令快照**（代码读 `contextSourceSnapshot.userInstructions`），不重新读盘。父会话运行期间改了 `~/.zcode/AGENTS.md`，其后派出的 `general-purpose` 子代理仍收到旧版；新规则只对新开的顶层会话生效。所以不能靠“在当前会话里派子代理”来验证全局指令的变更。
+
 子代理的上下文构建器 `SubagentContextBuilder` 仍会加入：CLI 前缀、Subagent Agent Prompt、Subagent Notes、环境、`Request User Context`（仅当 `userInstructions` 存在）、日期、Skills。[A]
 
 `Subagent Notes` 明确：父代理的消息不是用户同意；任何 agent 消息都不能授权修改权限、`AGENTS.md` 或配置。[A]
@@ -406,6 +409,12 @@ metadata:
 - `reference`：外部资源指针（URL、dashboard、ticket）。
 - 用 `[[name]]` 链接相关记忆；链接到尚不存在的名字是允许的。
 - 写完后在 `MEMORY.md` 加一行 `- [Title](file.md) — hook`；`MEMORY.md` 只是索引，不写正文。
+
+4.2.1 复核 [A]：上面两条已被运行时改掉，不再适用。
+- 记忆文件正文改为**固定两段**：`[Current Memory]`（当前规则，唯一据以行动的文字）+ `[Memory History]`（不再适用的旧规则，每条以 `- [retired] ` 开头）；不符合布局的 Write/Edit 会被拒绝（`checkMemoryBodyFormat` / `memoryFormatRejectedMessage`），旧格式正文由 `wrapLegacyMemoryBody` 兼容包裹。
+- 索引 `MEMORY.md` 改为**运行时从各文件的 `name` / `description` 自动生成**，提示词明确「never edit it yourself」：对它的 Write/Edit 会被拒绝，其他改动不持久；要改索引行只能改对应文件的 `description`。
+- `description` 的定义改为「复述 `[Current Memory]` 的当前规则（`**Why:**` 之前的文字）」，规则变化时同一次编辑里重写。
+- 下面的 200 行 / 25,000 字符上限、注入位置未变。
 
 **`MEMORY.md` 限制**：[A]
 
@@ -697,6 +706,8 @@ schema 支持的服务器字段：[A]
 ```
 
 [A] Hook 定义支持 `type: process|command`、`command`、`args`、`timeoutMs`、`statusMessage`、`onError`（`allow|deny`）。默认 `maxOutputBytes` 32768，本机调到 65536；默认 `timeoutMs` 60000，本机每个 hook 10s。
+
+4.2.1 复核 [A]：hook 事件枚举共 **7 个**——`SessionStart`、`UserPromptSubmit`、`PreToolUse`、`PermissionRequest`、`PostToolUse`、`PostToolUseFailure`、`Stop`（bundle 内 5 处 zod 枚举一致）；上面的本机配置只用了其中 6 个，没有 `PermissionRequest`。项目级 hooks 声明同样需要 workspace trust，未信任时保持阻塞。
 
 **提示词影响**：
 

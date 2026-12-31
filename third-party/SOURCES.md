@@ -1,6 +1,6 @@
 # 第三方技能来源与许可
 
-本文件记录 **126 个许可明确的第三方技能**。收录方式为**原样拷贝**（`ruff` 仅调整 frontmatter 以适配 ZCode；`type-styles-and-radius` 为 MIT 改编；`obra/superpowers` 系为本地旧版/变体），未对正文做改写。
+本文件记录 **127 个许可明确的第三方技能**。收录方式为**原样拷贝**（`ruff` 仅调整 frontmatter 以适配 ZCode；`type-styles-and-radius` 为 MIT 改编；`obra/superpowers` 系为本地旧版/变体；`tauri-v2` 为上游原样 + 本地增补导读与 4 个自有规则文件），未对上游正文做改写。
 
 另有 **19 个来源/许可未确认**的技能，按仓库所有者要求收录，单独记录在 [`UNVERIFIED.md`](UNVERIFIED.md)，不计入下表。
 
@@ -23,8 +23,9 @@
 | 工具 | [astral-sh/claude-code-plugins — ruff](https://github.com/astral-sh/claude-code-plugins) | f3ce88a（本地仅调整 ruff frontmatter 以适配 ZCode） | MIT OR Apache-2.0 | 1 |
 | 工具（续） | [Panniantong/Agent-Reach](https://github.com/Panniantong/Agent-Reach) | c70ae6da5d39（上游 HEAD） | MIT | 1 |
 | 工具（续） | [alibaba/open-code-review](https://github.com/alibaba/open-code-review) | f15c6dbb575d（上游 HEAD） | Apache-2.0 | 1 |
+| 桌面 / Tauri | [lispking/tauri-skills](https://github.com/lispking/tauri-skills) | e433d6c（2026-12-31 上游 HEAD；SKILL.md 加本地导读，上游 rules 逐字未改；本地增补 4 个 rules） | Apache-2.0 | 1 |
 
-合计：**126** 个许可明确的第三方技能；另有 19 个来源/许可未确认技能见 [`UNVERIFIED.md`](UNVERIFIED.md)。
+合计：**127** 个许可明确的第三方技能；另有 19 个来源/许可未确认技能见 [`UNVERIFIED.md`](UNVERIFIED.md)。
 
 ## Go 工程
 
@@ -130,3 +131,15 @@
 - 版本/固定：f15c6dbb575d（上游 HEAD）
 - 许可：Apache-2.0 — `third-party/licenses/alibaba-open-code-review-LICENSE`
 - 技能（1）：`open-code-review`
+
+## 桌面 / Tauri
+
+- 上游：https://github.com/lispking/tauri-skills
+- 版本/固定：e433d6c（2026-12-31 上游 HEAD；上游技能最后改动 2026-01-28）
+- 许可：Apache-2.0 — `third-party/licenses/lispking-tauri-skills-LICENSE`
+- 技能（1）：`tauri-v2`（上游名 `tauri-v2-best-practices`，目录名简化为 `tauri-v2`）
+- 上游部分（逐字未改）：`SKILL.md` 主体与 17 个 `rules/*.md`（project-structure / commands / configuration / window-management / window-customization / filesystem / shell / notifications / clipboard / dialog / permissions / capabilities / tray / menu / frontend-integration / building / distribution）
+- 本地增补（自有内容，遵循仓库 MIT）：
+  - `SKILL.md` 顶部「先读本地事故清单」导读及 3 处中文重点标注（指向本地新增规则）
+  - `rules/local-lessons-solweaver.md` — SolWeaver 桌面版（Tauri 2.13）2026-11-30 实测事故清单
+  - `rules/desktop-lifecycle.md`、`rules/sidecar-and-processes.md`、`rules/ipc-advanced.md` — 本地撰写（含对照 tauri 2.13 源码的核实结论）

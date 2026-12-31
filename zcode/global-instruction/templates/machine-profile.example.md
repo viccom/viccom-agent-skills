@@ -99,7 +99,7 @@ OOM 时降到 jobs = <n>
 |---|---|---|---|
 | `<server>` | `<http/stdio/sse>` | `<url or command>` | `<env var name; never the token>` |
 
-- Hook 事件：`<SessionStart, UserPromptSubmit, PreToolUse, PostToolUse, PostToolUseFailure, Stop>`
+- Hook 事件：`<SessionStart, UserPromptSubmit, PreToolUse, PermissionRequest, PostToolUse, PostToolUseFailure, Stop>`（4.2.1 为 7 个；换版本以运行时为准）
 - Hook 捕获命令：`<command>`
 - 配置文件权限：`0600`；token 不进入仓库。
 

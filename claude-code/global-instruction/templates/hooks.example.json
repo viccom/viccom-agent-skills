@@ -1,5 +1,5 @@
 {
-  "_comment": "Claude Code hooks 配置结构示例（settings.json 的合并片段，非独立落地文件）。hooks 在 settings.json 的 hooks 键下按事件分组，每个事件是 [matcher 组] 数组。完整事件：PreToolUse / PostToolUse / UserPromptSubmit / SessionStart / SessionEnd / Stop / SubagentStop / PreCompact。hook 是本地代码执行：安装前审查命令与来源；项目级 settings 里的 hooks 需目录信任后才生效。密钥走 env，不写在命令行。",
+  "_comment": "Claude Code hooks 配置结构示例（settings.json 的合并片段，非独立落地文件）。hooks 在 settings.json 的 hooks 键下按事件分组，每个事件是 [{matcher, hooks:[...]}] 数组。2.1.357 bundle 已复核的事件：SessionStart/SessionEnd/Setup/UserPromptSubmit/UserPromptExpansion/Stop/StopFailure/PreToolUse/PermissionRequest/PermissionDenied/PostToolUse/PostToolUseFailure/PostToolBatch/SubagentStart/SubagentStop/TaskCreated/TaskCompleted/TeammateIdle/PreCompact/PostCompact/InstructionsLoaded/ConfigChange/CwdChanged/FileChanged/DirectoryAdded/WorktreeCreate/WorktreeRemove/PreModelSwitch/PostModelSwitch/Notification/Elicitation/ElicitationResult/MessageDisplay；输入/输出 schema 以官方 hooks 参考为准。hook 条目有 command/prompt/url/server 四种类型，command 型字段含 type/command/args/timeout（秒）/statusMessage。hook 是本地代码执行：安装前审查命令与来源；项目级 settings 里的 hooks 需目录信任后才生效。密钥走 env，不写在命令行。",
   "hooks": {
     "PreToolUse": [
       {

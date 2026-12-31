@@ -22,3 +22,4 @@
 - 不在这里直接修改；原始快照只读。
 - 改写后如需追溯"旧版某条规则去了哪里"，对照 `../CLAUDE.md` 的 §0-§11 与本机 live 版 §12。
 - 从原文提炼可移植内容时去掉主机名、路径、端口与日期化细节。
+- **不要把 `archive/` 装进 `~/.claude/global-instruction/`**：包目录位于家目录之下，`claude-2026-11/CLAUDE.md` 属于嵌套 `CLAUDE.md`，在 Claude Code 读到该目录文件时可能被当作嵌套记忆注入（2.1.357 存在 `nested_memory` 机制；本仓库内的触发未在运行态复现）。确需保留时用 `claudeMdExcludes` 排除，或把它移出项目树（例如改名 `*.md.txt` 并说明原因）。

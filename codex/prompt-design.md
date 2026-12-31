@@ -1,9 +1,10 @@
 # Codex 提示词体系设计
 
-> 版本基线：Codex CLI **0.167.1**（源码 tag `rust-v0.167.1`，检出 commit `0a94398fa60c4fac0e7659e4213a0a36e613dd46`）—— 本文所有 **[A] 源码级结论只对此 tag 负责**
-> 运行态复核版本：**0.172.0**（2026-12-02）。**0.167.1 → 0.172.0 的源码级差异未复核**（未取到新 tag 源码）；本轮只做运行态（[B]）复核，未复核项逐处标注。
-> 调研日期：2026-11-11（原始）；2026-12-02 版本复核（运行态）
-> 适用范围：Codex CLI（源码 0.167.1 / 运行态复核 0.172.0）、`wire_api = "responses"` 的模型 provider，以及自定义模型目录。其他版本、其他 provider 或其他客户端可能调整角色映射、工具装配与缓存行为。
+> 完整源码基线：Codex CLI **0.167.1**（源码 tag `rust-v0.167.1`，检出 commit `0a94398fa60c4fac0e7659e4213a0a36e613dd46`）—— 未另行标注的 **[A] 结论对此 tag 负责**
+> 指令发现复核：Codex CLI **0.180.0**（源码 tag `rust-v0.180.0`，2026-12-24）—— 复核了 `agents_md.rs`、`agents_md_manager.rs`、`context/user_instructions.rs` 与 `config_toml.rs`
+> 运行态复核版本：**0.180.0**（2026-12-24）；其余 0.167.1 之后未逐项复核的源码差异仍标注为未知
+> 调研日期：2026-11-11（原始）；2026-12-24 指令发现与运行态复核
+> 适用范围：Codex CLI（完整源码 0.167.1 / 指令发现与运行态复核 0.180.0）、`wire_api = "responses"` 的模型 provider，以及自定义模型目录。其他版本、其他 provider 或其他客户端可能调整角色映射、工具装配与缓存行为。
 
 本文描述 Codex 在一次模型请求中如何组织上下文：模型自带的 base instructions、配置注入的 developer instructions、`AGENTS.md`、world-state 指令与上下文、Skill、MCP、Hooks、Plugins、Subagents、Memories、Compaction 与 Prompt Caching。文中“已确认”指从本机运行态、本机安装物或固定源码 tag 直接读到；“推断”指代码路径清楚但本次未实际触发；“未知”单独列出。
 
@@ -29,7 +30,7 @@ Codex 与 ZCode、Claude Code 最大的区别是：它没有一份跨模型固�
 
 | 标记 | 含义 | 本文中的典型来源 |
 |---|---|---|
-| **[A]** | 从固定版本源码直接确认 | `openai/codex` tag `rust-v0.167.1` 的 Rust 源码、模板、常量 |
+| **[A]** | 从固定版本源码直接确认 | `openai/codex` tag `rust-v0.167.1` 的完整源码，以及 `rust-v0.180.0` 的指令发现相关源码 |
 | **[B]** | 从本机运行态直接确认 | `codex --version`、`codex doctor`、`codex debug prompt-input`、`~/.codex/models_catalog.json`、rollout JSONL |
 | **[C]** | 官方文档明确，但未在本机逐项触发 | `developers.openai.com/codex/*`、Responses API prompt caching 文档 |
 | **[D]** | 未确认 | provider/gateway 的角色映射、服务端缓存命中、未触发的特性组合 |
@@ -49,6 +50,17 @@ openai/codex @ rust-v0.167.1
     ├── ext/memories/
     ├── codex-mcp/src/
     └── memories/
+```
+
+指令发现复核的固定源码：
+
+```text
+openai/codex @ rust-v0.180.0
+└── codex-rs/
+    ├── core/src/agents_md.rs
+    ├── core/src/agents_md_manager.rs
+    ├── core/src/context/user_instructions.rs
+    └── config/src/config_toml.rs
 ```
 
 安装物（npm 全局包内；前缀用 `npm root -g` 现查）：
@@ -309,6 +321,8 @@ base instructions 的 `# AGENTS.md spec` 说项目指令“included with the dev
 
 provenance 是 `AgentsMd`，content kind 是 `agents_md.instructions`。所以“把它当 developer message”是概念层说法，不是 wire 层事实。模型看到的是 user-role 的指令块，但 harness 通过 metadata 知道它来自 `AGENTS.md`。
 
+0.179.0 运行态补充 [B]：标题行会按来源省略目录。只有全局 `AGENTS.md`、且 cwd 不在受信任项目内时，标题是 `# AGENTS.md instructions`（无 `for <directory>`）；cwd 在项目内时才带 `for <cwd>`。全局段与项目段仍共用同一个 `<INSTRUCTIONS>` 块，用 `--- project-doc ---` 分隔，全局段在前。不要用标题行反推“有没有加载项目链”。
+
 这也是为什么只按 role 判断“谁是权威”会出错：Codex 用 provenance 区分“用户输入”“harness 注入”“AGENTS.md 指令”“Skill 指令”“hook 输出”。
 
 ### 2.8 Skills / Apps / Plugins 说明块
@@ -397,9 +411,11 @@ project docs root -> cwd
 
 ### 3.4 预算与截断
 
-`project_doc_max_bytes` 默认 **32 KiB**，在所有执行环境之间共享。超限时后面的文件会被截断，日志会告警。它不是“每个文件 32 KiB”，而是整个项目链加起来的预算。
+`project_doc_max_bytes` 默认 **32 KiB**，在所有执行环境之间共享。超限时后面的文件会被截断；0.179.0 运行态实测截断是**静默**的——超限文件被切到预算处，`<INSTRUCTIONS>` 正常闭合，块内没有 truncation 提示文本，告警只在日志侧。它不是“每个文件 32 KiB”，而是整个项目链加起来的预算。
 
-全局文件与 thread instructions 不受这个项目预算控制；thread instructions 另有约 **10,000 estimated tokens** 的上限，超限直接报错而不是截断。
+全局文件与 thread instructions 不受这个项目预算的截断控制；thread instructions 另有约 **10,000 estimated tokens** 的上限，超限直接报错而不是截断。0.180.0 在组合后的 user/thread/project 指令总大小超过 `project_doc_max_bytes` 时仍会生成告警，但该限制只截断项目文件，不会截断全局或 thread 指令。[A]
+
+0.180.0 还确认：单项目环境继续使用 `# AGENTS.md instructions for <dir>` + `<INSTRUCTIONS>` 的 user 块；`--- project-doc ---` 只出现在 user/internal 指令向项目指令的过渡处。多环境会改用环境标签分组。上述行为来自 `agents_md.rs`、`agents_md_manager.rs` 与 `context/user_instructions.rs`。[A][B]
 
 ### 3.5 信任边界
 
@@ -428,7 +444,7 @@ Codex 的 `AGENTS.md` 设计是“**项目根→cwd 的层级拼接**”，与 Z
 
 ### 4.1 默认关闭
 
-官方文档明确：Memories 默认关闭；2026-11-11 本机 `codex features list` 显示 `memories stable false`（2026-12-02 复核时已开启，见 §9）。[B][C]
+官方文档明确：Memories 默认关闭；2026-11-11 与 2026-12-23 本机 `codex features list` 均显示 `memories stable false`（2026-12-02 曾开启，2026-12-23 复核已回到关闭，见 §9）。[B][C]
 
 可在 `config.toml` 打开：
 
@@ -437,7 +453,7 @@ Codex 的 `AGENTS.md` 设计是“**项目根→cwd 的层级拼接**”，与 Z
 memories = true
 ```
 
-2026-11-11 的会话里，`~/.codex/memories_1.sqlite` 已存在，但没有注入 `# Memory` 或 memory summary，world-state snapshot 也没有 memory section。因此本文把 Memories 归为“代码路径清楚、注入未观测”；2026-12-02 已开启该功能（§9），开启后的注入内容待测。
+2026-11-11 的会话里，`~/.codex/memories_1.sqlite` 已存在，但没有注入 `# Memory` 或 memory summary，world-state snapshot 也没有 memory section。因此本文把 Memories 归为“代码路径清楚、注入未观测”；2026-12-02 曾开启该功能（§9），但开启后的注入内容未测；2026-12-23 复核已回到关闭，待重新开启后再测。
 
 ### 4.2 写入管线
 
@@ -629,7 +645,7 @@ Codex 会：
 
 ### 6.5 观测快照
 
-`codex doctor` 在未配置 MCP 时显示 **0 个 MCP server**；此时 world-state 仍有 `plugins_instructions` 与 `tools` section，但为空状态，请求的工具数组中没有 `mcp__*` 项（2026-11-11）。2026-12-02 复核时配置已有 2 个 HTTP server（见 §9）；它们进入 `tools` section 后的长度与 namespace 描述**未测**。
+`codex doctor` 在未配置 MCP 时显示 **0 个 MCP server**；此时 world-state 仍有 `plugins_instructions` 与 `tools` section，但为空状态，请求的工具数组中没有 `mcp__*` 项（2026-11-11）。2026-12-02 复核时配置已有 2 个 HTTP server（见 §9）；2026-12-23 复核为 1 个（`anysearch`，bearer token 认证）；它们进入 `tools` section 后的长度与 namespace 描述**未测**。
 
 ### 6.6 设计原则
 
@@ -683,7 +699,7 @@ PostToolUse, PreCompact, PostCompact, SubagentStop, Stop, Interrupt, SessionEnd
 
 当插件可用且模型支持时，Codex 注入 `<plugins_instructions>` developer 段，内容主要是“如何路由到插件贡献的能力”，不包含所有插件正文。
 
-2026-11-11 未启用插件时，world-state 有 `plugins_instructions` section 但未渲染内容；2026-12-02 已启用 1 个插件（§9），渲染内容未测。
+2026-11-11 未启用插件时，world-state 有 `plugins_instructions` section 但未渲染内容；2026-12-02 曾启用 1 个插件（§9）；2026-12-23 复核为 0 个已安装（marketplace 可见但未安装），渲染内容仍未测。
 
 ### 7.3 Subagents
 
@@ -765,45 +781,49 @@ Codex 的缓存友好策略：
 9. **可观测**：`codex debug prompt-input` 看 input；`codex debug models` 看 model prompt family；`codex features list` 看门控；rollout `WorldStateItem` 看 diff。
 10. **机器事实不入库**：主机、端口、凭据、机器路径放每机器 profile 或 `$CODEX_HOME`，不要放公共 `AGENTS.md` / Skill。
 
-## 9. 本机验证快照（2026-11-11）
+## 9. 本机验证快照（历史；2026-12-24 增量复核）
 
 | 项 | 值 | 证据 |
 |---|---|---|
 | Codex CLI（源码基线） | 0.167.1，tag `rust-v0.167.1` | `git clone --branch rust-v0.167.1` |
 | Codex CLI（运行态复核） | 0.172.0（2026-12-02） | `codex --version` |
+| Codex CLI（当前运行态） | 0.180.0（2026-12-24） | `codex --version` |
 | 源码 tag | `rust-v0.167.1`，commit `0a94398f...` | `git clone --branch rust-v0.167.1` |
 | 二进制 | static-pie ELF, 320 MB, stripped | `file` |
-| 模型 | 网关自定义 slug | `~/.codex/config.toml` |
+| 模型 | 网关自定义 slug（routing group） | `~/.codex/config.toml` |
 | provider | 自定义 provider，`wire_api = responses`，`base_url` 指向网关 | `codex doctor` |
+| 模型目录 | `model_catalog_json` 18 条；binary 内置 bundled 目录 15 条 | `codex debug models` / `--bundled` |
 | 上下文窗口 | 272,000–500,000 tokens（按模型） | `codex debug models` |
 | cwd | `<repo-path>` | 当前会话 |
-| base instructions | 20,751 chars / 20,904 bytes | 自定义 models catalog |
+| base instructions | 20,751 chars / 20,903 bytes | 自定义 models catalog（0.179.0 复核） |
 | developer message | 5,974 chars | rollout |
-| ├ skills 目录 | 22,021 chars，56 条 Skill 条目 | `codex debug prompt-input` |
+| ├ skills 目录 | 15,429 chars，113 条 catalog 条目 | `codex debug prompt-input`（0.179.0） |
 | ├ permissions | 362 chars（danger-full-access / never） | rollout |
 | └ collaboration mode | 1,329 chars（Default） | rollout |
 | 项目 AGENTS.md 注入块（建立前） | 11,289 chars / 16,598 bytes | rollout；文件 `wc -c` |
 | 环境块 | 406 chars | rollout |
 | 用户 prompt | 106 chars | rollout |
-| 全局 AGENTS.md | 已安装：`$CODEX_HOME/AGENTS.md`（约 20 KB；2026-12-02 重装并复核在位） | `wc -c`；源 `codex/global-instruction/AGENTS.md` |
+| 全局 AGENTS.md | 已安装：`$CODEX_HOME/AGENTS.md`（20,090 B CRLF on-disk / 19,889 B LF；2026-12-23 升级到 0.179.0 包） | `wc -c`；源 `codex/global-instruction/AGENTS.md` |
 | 全局包布局 | `$CODEX_HOME/global-instruction/` + 本机 `machine-profile.md` / `skill-routing.md` | 包 README「安装」 |
 | 项目 AGENTS.md | 仓库根 `AGENTS.md` | AGENTS 块标题 |
 | world-state sections | 17 | rollout `world_state` |
-| Skill roots | `~/.agents/skills`, `~/.codex/skills/.system` | `codex debug prompt-input`（0.172.0 实测未变） |
-| 用户 Skill | 146 个本仓库软链（全部软链到 `viccom-agent-skills`）；catalog 条目总计 150 条 | `~/.agents/skills`；`codex debug prompt-input` |
-| Skill 目录成本 | 25,870 chars / 26,064 bytes（150 条 catalog 条目） | 本机 probe（0.172.0） |
+| Skill roots | `~/.agents/skills`, `~/.codex/skills/.system` | `codex debug prompt-input`（0.179.0 实测未变） |
+| 用户 Skill | 109 个目录（本仓库软链）；catalog 条目总计 113 条（含 `.system` 4 条） | `~/.agents/skills`；`codex debug prompt-input` |
+| Skill 目录成本 | 15,429 chars / bytes（113 条 catalog 条目） | 本机 probe（0.179.0） |
 | Skill description 注入长度 | **取决于模型目录来源**：内置目录硬切到约 **86 字符**（150 条最大 86、中位 84）；自定义 `model_catalog_json` **完整注入不截断**（最长 998、中位 257、均值 341）。与 `include_skills_usage_instructions` 无关（置 false 仍不截断，只少约 6.6 KB 的 How-to 段） | 本机 probe 逐条量长 + 对照实验 |
-| MCP servers | 2 个 HTTP：1 个 `bearer_token_env_var` 认证 + 1 个 streamable HTTP（2026-12-02） | `codex mcp list` / `codex doctor` |
+| MCP servers | 1 个 HTTP：`bearer_token_env_var` 认证（2026-12-23 复核；2026-12-02 为 2 个） | `codex mcp list` / `codex doctor` |
 | MCP tools | 未逐个实测（`codex exec` 未跑） | — |
-| Plugins | 1 个（`enabled = true`，2026-12-02） | `~/.codex/config.toml` |
-| Hooks | 已配置：`PreToolUse` / `PostToolUse` / `PostToolUseFailure`，matcher `^Bash$` | `~/.codex/hooks.json` |
-| Memories | `features.memories = true`（已开启）；DB `memories_1.sqlite` 健康 | `codex features list` / `codex doctor --all` |
-| 功能门控 | 75 enabled · 1 overridden（`memories`） | `codex doctor --all` |
+| Plugins | 0 个已安装（`openai-api-curated` marketplace 可见；2026-12-02 为 1 个） | `codex plugin list` |
+| Hooks | 已配置 9 个事件：`SessionStart` / `UserPromptSubmit` / `PreToolUse` / `PermissionRequest` / `PostToolUse` / `SubagentStart` / `SubagentStop` / `Stop` / `Interrupt`；同一 `command` 处理器，无 matcher | `~/.codex/hooks.json` |
+| Hook trust | `config.toml` 的 `[hooks.state]` 按事件保存 `enabled` + `trusted_hash`；同一事件同时存在反斜杠与正斜杠两种路径键 | `~/.codex/config.toml` |
+| Memories | `features.memories = false`（2026-12-23 复核为关闭；2026-12-02 曾开启）；DB `memories_1.sqlite` 在位 | `codex features list` / `codex doctor --all` |
+| 功能门控 | 92 enabled · 0 overridden | `codex doctor --all` |
 | `debug prompt-input`（建立前） | 3 个 input item，32,201 bytes | 本机 probe |
 | `debug prompt-input`（建立后） | 3 个 input item，53,094 bytes；user block 20,322 chars | 本机 probe（2026-11-11） |
 | `debug prompt-input`（2026-12-02 复核） | 3 个 input item，**70,121 bytes**；user block 44,052 B（全局 AGENTS.md 19,981 B + 项目 AGENTS.md 23,490 B，**未触发截断**，全局段在前） | 本机 probe |
+| `debug prompt-input`（2026-12-24 升级后） | 5 个 input item；AGENTS user block **48,687 bytes / 525 lines**（全局 19,884 B + 项目 28,683 B，`--- project-doc ---` 在位，0.180.0 标记可见） | `codex debug prompt-input` + `jq` |
 
-> 快照只记录结构事实，不含 API key/token。2026-11-11 已建立 Codex 全局指令层；§9 中 developer/user 的细项长度来自建立前会话，建立后新请求会同时注入全局 `AGENTS.md` 与项目 `AGENTS.md`（`--- project-doc ---` 分隔）。`codex debug prompt-input` 使用其自己的 invocation config（probe 时为 `workspace-write` + `on-request`），因此 permissions 段的长度会随 invocation config 变化；这不是实现矛盾，而是配置不同。
+> 快照只记录结构事实，不含 API key/token。2026-11-11 已建立 Codex 全局指令层；§9 中 developer/user 的细项长度来自建立前会话，建立后新请求会同时注入全局 `AGENTS.md` 与项目 `AGENTS.md`（`--- project-doc ---` 分隔）。`codex debug prompt-input` 使用其自己的 invocation config（probe 时为 `read-only` + `on-request`），因此 permissions 段的长度会随 invocation config 变化；这不是实现矛盾，而是配置不同。0.179.0 的 item 数从 3 增至 5：新增 `<multi_agent_role>`（developer）与 `<multi_agent_mode>`（developer）两段，均由 harness 注入，不随 `AGENTS.md` 变化。
 
 > 同日又安装了精选编程 Skill；技能目录从 4,281 chars 增至 22,021 chars（56 条，含 `### How to use skills`），仍低于默认 10k token 上限，未出现省略/截断警告。
 
@@ -817,12 +837,13 @@ Codex 的缓存友好策略：
 | 缓存命中率 | 未读取服务端 usage 明细 | 检查响应 `usage.cached_tokens` / gateway 日志 |
 | Skill 目录预算的 token 估算 | 源码是 approx_token_count；实际 tokenizer 未验证 | 构造接近 2% 的目录，观察 warning/省略 |
 | `include_skills_usage_instructions` 的行为 | **已确认**：默认 `false`，设为 `true` 才追加 `### How to use skills` | `codex debug models` 看字段；`codex debug prompt-input` 搜 `### How to use skills` |
-| Memories 实际注入 | 2026-11-11 未启用；2026-12-02 已开启（`features.memories = true`），注入内容未测 | 创建 memory summary，新会话检查 developer 段 |
-| MCP server instructions 的实际长度 | 2026-11-11 未连接；2026-12-02 已连接 2 个，长度未测 | 配一个返回长 instructions 的 server，检查 namespace description |
-| deferred tool summary 行为 | 2026-11-11 无 MCP，未触发；2026-12-02 连接 2 个后未复测 | 配大量 MCP 工具，观察 `tools` world-state 段 |
+| Memories 实际注入 | 2026-11-11 未启用；2026-12-02 曾开启；2026-12-23 复核已回到关闭（`features.memories = false`），注入内容仍未测 | 开启后创建 memory summary，新会话检查 developer 段 |
+| MCP server instructions 的实际长度 | 2026-11-11 未连接；2026-12-02 连接 2 个；2026-12-23 复核为 1 个，长度未测 | 配一个返回长 instructions 的 server，检查 namespace description |
+| deferred tool summary 行为 | 2026-11-11 无 MCP，未触发；2026-12-02 连接 2 个后未复测；2026-12-23 为 1 个 MCP | 配大量 MCP 工具，观察 `tools` world-state 段 |
 | 压缩后的 retained items | 未触发压缩 | 手动 `/compact`，检查 summary、20k user messages、world-state 重建 |
-| 子代理 prompt 继承 | 未 spawn 子代理 | 生成一个自定义 agent，比较 base/developer/skills/MCP |
-| 插件 hooks 的 trust | 2026-11-11 无插件；2026-12-02 已启用 1 个，是否带 hook 未查 | 安装带 hook 的插件，观察 `/hooks` 审查流程 |
+| 子代理 prompt 继承 | 未 spawn 子代理；0.179.0 已把 `<multi_agent_role>` / `<multi_agent_mode>` 作为固定 developer 段注入，是否随 agent 配置变化未测 | 生成一个自定义 agent，比较 base/developer/skills/MCP |
+| 插件 hooks 的 trust | 2026-11-11 无插件；2026-12-02 已启用 1 个；2026-12-23 复核为 0 个已安装 | 安装带 hook 的插件，观察 `/hooks` 审查流程 |
+| hook trust 路径键重复 | `config.toml` 的 `[hooks.state]` 中同一事件同时存在 `C:\...` 与 `C:/...` 两种路径键（2026-12-23 实测）；是否影响信任判定未测 | 只保留一种斜杠写法后重跑 `codex doctor --all`，观察 hook 是否仍被信任 |
 
 **通用验证原则**：
 
@@ -905,7 +926,7 @@ Codex 的缓存友好策略：
 
 | 常量 | 值 | 作用 |
 |---|---:|---|
-| `project_doc_max_bytes` 默认 | 32 KiB | 全局项目链 AGENTS 总预算 |
+| `project_doc_max_bytes` 默认 | 32 KiB | 项目 AGENTS 内容总预算；全局/thread 不计入截断，但组合超限会告警 |
 | thread instructions 上限 | ~10,000 estimated tokens | host-provided thread 指令；超限报错 |
 | Skill 目录预算 | 2% context，max 10,000 tokens，fallback 8,000 chars | available skills catalog |
 | Skill 单条描述 | 1,024 chars | 超出截断 |

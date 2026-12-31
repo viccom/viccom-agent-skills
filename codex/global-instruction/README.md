@@ -3,7 +3,7 @@
 本目录是一套**可移植**的 Codex 全局指令包：策略、模板与指南分开，复制到其他电脑时只取需要的部分。
 
 - 基线：Codex CLI 0.167.1（源码级结论锚定在 `rust-v0.167.1` tag）；升级大版本后复核指令发现规则、模型 base instructions 与预算。
-- **版本复核（Codex CLI 0.179.0 源码/运行态，2026-12-23；此前 0.172.0 运行态，2026-12-02）**：§9 的发现规则**未变**——`AGENTS.md` 块仍是 user role + `<INSTRUCTIONS>` 包裹，marker 为 `# AGENTS.md instructions for <dir>`，全局段通过 `--- project-doc ---` 与项目段分隔并位于项目段之前；Skill roots 仍是 `~/.codex/skills`、`~/.agents/skills` 与 `~/.codex/skills/.system`。0.179.0 的 `agents_md.rs` 复核确认 root→cwd 链、同目录 override 与 32 KiB 预算未变；其余 [A] 级结论仍以 0.167.1 为源码基线。详见仓库 `codex/prompt-design.md`。
+- **版本复核（Codex CLI 0.180.0 源码/运行态，2026-12-24）**：§9 的发现规则**未变**——`AGENTS.md` 块仍是 user role + `<INSTRUCTIONS>` 包裹，marker 为 `# AGENTS.md instructions for <dir>`，全局段通过 `--- project-doc ---` 与项目段分隔并位于项目段之前；Skill roots 仍是 `~/.agents/skills` 与 `~/.codex/skills/.system`。0.180.0 的 `agents_md.rs`、`agents_md_manager.rs`、`context/user_instructions.rs` 与 `config_toml.rs` 复核确认 root→cwd 链、同目录 override、用户 role 和 32 KiB 项目内容预算未变；全局/thread 指令不计入项目内容截断预算，但组合内容超过该值时会产生告警。其余 [A] 级结论仍以 0.167.1 为完整源码基线。详见仓库 `codex/prompt-design.md`。
 - **Codex 侧 skill `description` 的注入长度取决于模型目录来源**（0.172.0 实测）：内置目录硬切到约 86 字符；自定义 `model_catalog_json` 则完整注入，代价是清单段明显变大。若用内置目录，写 skill 时"何时用"的信号必须落在前 86 字符内，见 `guides/skill-authoring.md`。
 - 不依赖 MCP、Memories 或插件服务；没有它们也能工作。
 - 不含 token、API key、密码。
@@ -95,7 +95,7 @@ ln -sfn "$CODEX_HOME/global-instruction/validate.sh" "$CODEX_HOME/validate.sh"
 
 ## 规则放哪里
 
-Codex 的发现规则（0.167.1 基线，0.179.0 复核）：
+Codex 的发现规则（0.167.1 基线，0.180.0 复核）：
 
 - 全局：`$CODEX_HOME/AGENTS.override.md` → `$CODEX_HOME/AGENTS.md`，只取第一个非空文件。
 - 项目：从项目根（默认 `.git` 等 marker）到 cwd 的每个目录，检查 `AGENTS.override.md` → `AGENTS.md` → `project_doc_fallback_filenames`；每个目录最多一个文件，root→cwd 顺序拼接。

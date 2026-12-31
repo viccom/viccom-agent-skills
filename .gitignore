@@ -19,3 +19,6 @@ api_key_id
 local/
 
 .DS_Store
+
+# ZCode 运行时在本目录自动生成的会话数据（插件开关、会话 plan）——不入库
+.zcode/

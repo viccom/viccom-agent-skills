@@ -1,0 +1,28 @@
+{
+  "_说明": "站点现状事实源。新会话/其他 Agent 接手时先读本文件了解站点全貌，不要凭记忆假设。每次新增文章、分类或修改限制参数后必须同步更新此文件并与索引页保持一致（site_tools.mjs check 会校验）。",
+  "site": {
+    "name": "{{SITE_NAME}}",
+    "description": "{{SITE_DESCRIPTION}}",
+    "homeLimit": 5,
+    "listLimit": 20,
+    "canonical": {
+      "githubPages": "https://<user>.github.io/",
+      "githubRepo": "<owner>/<repo>",
+      "githubBranch": "master",
+      "workbuddy": "https://<app>.app.workbuddy.host/?sharecode=<SHARECODE>"
+    }
+  },
+  "categories": [
+    { "key": "{{CATEGORY_KEY}}", "name": "{{CATEGORY_NAME}}", "count": 0 }
+  ],
+  "posts": [
+    {
+      "slug": "{{SLUG}}",
+      "title": "{{TITLE}}",
+      "date": "YYYY-MM-DD",
+      "category": "{{CATEGORY_KEY}}",
+      "minutes": 0,
+      "summary": "{{SUMMARY}}"
+    }
+  ]
+}

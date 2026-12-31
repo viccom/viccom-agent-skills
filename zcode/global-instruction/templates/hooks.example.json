@@ -54,6 +54,23 @@
           ]
         }
       ],
+      "PermissionRequest": [
+        {
+          "hooks": [
+            {
+              "type": "process",
+              "command": "<capture-command>",
+              "args": [
+                "hook",
+                "--event",
+                "permission-request"
+              ],
+              "timeoutMs": 10000,
+              "statusMessage": "capture"
+            }
+          ]
+        }
+      ],
       "PostToolUse": [
         {
           "hooks": [

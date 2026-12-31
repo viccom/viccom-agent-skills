@@ -3,6 +3,7 @@
 | 文件 | 用途 | 复制/合并去向 |
 |---|---|---|
 | `machine-profile.example.md` | 机器事实模板（硬件/shell/工具链/镜像/浏览器/技能根/MCP/hooks） | `~/.claude/machine-profile.md`，填入本机事实；**不要提交含主机名/凭据的版本** |
+| `skill-routing.example.md` | 本机技能路由快照模板（语言/流程/前端/运维/检索） | `~/.claude/skill-routing.md`，按本机实际安装填写；运行时元数据优先 |
 | `MEMORY.example.md` | Claude Code auto memory 结构与写入纪律说明（默认已开启，供人工审计参考） | 仅参考，不安装 |
 | `mcp.example.json` | MCP 配置结构示例（项目 `.mcp.json` / 用户级 `claude mcp add`） | 结构参考；真实配置填占位符后落地，`0600`/不进库 |
 | `hooks.example.json` | settings.json `hooks` 键的**合并片段**示例 | 合并进 `settings.json`，不是独立文件 |
@@ -29,3 +30,5 @@ python3 -m json.tool hooks.example.json >/dev/null && echo OK
 python3 -m json.tool plugins.example.json >/dev/null && echo OK
 just --justfile quality.just --list
 ```
+
+`skill-routing.example.md` 的占位符要全部替换；不要在里头写真实 token/主机名。

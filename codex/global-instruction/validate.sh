@@ -4,11 +4,25 @@
 # Exits non-zero on any hard failure. Optional checks are skipped when tools are absent.
 set -euo pipefail
 
-ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+SOURCE="${BASH_SOURCE[0]}"
+while [ -L "$SOURCE" ]; do
+  SOURCE_DIR="$(cd -P -- "$(dirname -- "$SOURCE")" && pwd)"
+  SOURCE="$(readlink "$SOURCE")"
+  case "$SOURCE" in
+    /*) ;;
+    *) SOURCE="$SOURCE_DIR/$SOURCE" ;;
+  esac
+done
+ROOT="$(cd -P -- "$(dirname -- "$SOURCE")" && pwd)"
 NO_INTEGRATION="${1:-}"
 IS_LIVE=0
 if [ "$(basename -- "$ROOT")" = ".codex" ] || { [ -n "${CODEX_HOME:-}" ] && [ "$(cd -- "${CODEX_HOME:-/nonexistent}" 2>/dev/null && pwd)" = "$ROOT" ]; }; then
   IS_LIVE=1
+elif [ "$(basename -- "$ROOT")" = "global-instruction" ]; then
+  ROOT_PARENT="$(cd -P -- "$ROOT/.." && pwd)"
+  if [ "$(basename -- "$ROOT_PARENT")" = ".codex" ] || { [ -n "${CODEX_HOME:-}" ] && [ "$(cd -- "${CODEX_HOME:-/nonexistent}" 2>/dev/null && pwd)" = "$ROOT_PARENT" ]; }; then
+    IS_LIVE=1
+  fi
 fi
 fails=0
 checks=0
@@ -139,8 +153,11 @@ fi
 
 section "portable policy"
 if [ -s "$ROOT/AGENTS.md" ]; then
-  bytes=$(wc -c <"$ROOT/AGENTS.md")
-  if [ "$bytes" -le 20000 ]; then pass "AGENTS.md size: ${bytes}B <= 20000B"; else fail "AGENTS.md size: ${bytes}B > 20000B"; fi
+  # Budget is enforced on the LF-normalized (committed) byte count. A CRLF
+  # checkout (core.autocrlf=true) adds one byte per line and must not fail.
+  bytes=$(tr -d '\r' <"$ROOT/AGENTS.md" | wc -c)
+  raw_bytes=$(wc -c <"$ROOT/AGENTS.md")
+  if [ "$bytes" -le 20000 ]; then pass "AGENTS.md size: ${bytes}B <= 20000B (on-disk ${raw_bytes}B)"; else fail "AGENTS.md size: ${bytes}B > 20000B (on-disk ${raw_bytes}B)"; fi
   lines=$(wc -l <"$ROOT/AGENTS.md")
   if [ "$lines" -le 240 ]; then pass "AGENTS.md lines: ${lines} <= 240"; else fail "AGENTS.md lines: ${lines} > 240"; fi
 fi
@@ -185,6 +202,19 @@ elif [ -e "$ROOT/machine-profile.md" ]; then
 else
   pass "no real machine-profile.md in package"
 fi
+
+if [ "$IS_LIVE" -eq 1 ]; then
+  live_home="${CODEX_HOME:-$(cd -P -- "$ROOT/.." && pwd)}"
+  for f in AGENTS.md SEDS.md README.md guides templates validate.sh; do
+    if { [ -d "$ROOT/$f" ] && diff -qr "$ROOT/$f" "$live_home/$f" >/dev/null 2>&1; } \
+      || { [ ! -d "$ROOT/$f" ] && cmp -s "$ROOT/$f" "$live_home/$f"; }; then
+      pass "live sync: $f"
+    else
+      fail "live sync: $f differs from installed package"
+    fi
+  done
+fi
+
 if grep -qF 'codex debug prompt-input' "$ROOT/README.md" && grep -qF 'AGENTS.override.md' "$ROOT/README.md"; then
   pass "README documents Codex self-check"
 else
