@@ -155,6 +155,7 @@ rm -rf ~/.claude/global-instruction
 
 ## 维护
 
+- **单源渲染**：本包的 `CLAUDE.md` 是生成物——§0-§8 真源在仓库 `shared/global-instruction/strategy.md`，宿主差异（文件名、路径、调用语法、子代理机制等槽位）在 `shared/global-instruction/hosts/claude-code.md`。改共享策略：编辑 strategy.md（或本包 hosts 文件）→ `python3 shared/global-instruction/render.py --write` → 跑本目录 `validate.sh` 与 `scripts/check-package-consistency.py`。直接手改包内主文件会被渲染门禁打回。
 - `CLAUDE.md` 是跨项目策略，**不要**把机器路径、技能目录、API key 写进去；具体技能表放机器本地的 `skill-routing.md`。
 - **升级顺序**：先更新 `~/.claude/global-instruction/` 里的 pristine 副本（先删再拷）→ 按 live 重建配方重建 `~/.claude/CLAUDE.md` → 跑 `validate.sh` 确认同步门禁。
 - **live 重建配方**（同步策略到已适配的机器）：复制包内 `CLAUDE.md` 的 §0-§11 → 重附该机自己的 `## 12. 本机适配（仅本文件，不进仓库包）`（本机编码团队、工作环境、落地物路径、Agent Comms、机器事实指针等，原有内容逐条搬入，不丢）。机器可执行的合并（幂等，旧版备份为 `CLAUDE.md.bak`）：

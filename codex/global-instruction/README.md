@@ -156,6 +156,7 @@ rm -rf "$CODEX_HOME/global-instruction"
 
 ## 维护
 
+- **单源渲染**：本包的 `AGENTS.md` 是生成物——§0-§8 真源在仓库 `shared/global-instruction/strategy.md`，宿主差异（文件名、路径、调用语法、子代理机制等槽位）在 `shared/global-instruction/hosts/codex.md`。改共享策略：编辑 strategy.md（或本包 hosts 文件）→ `python3 shared/global-instruction/render.py --write` → 跑本目录 `validate.sh` 与 `scripts/check-package-consistency.py`。直接手改包内主文件会被渲染门禁打回。
 - `AGENTS.md` 是跨项目策略，**不要**把机器路径、技能目录、API key 写进去。
 - 机器事实放 `machine-profile.md`（每台机器自己的，不进仓库）。
 - 项目事实放项目级 `AGENTS.md`；流程细节放 `guides/`；可复制骨架放 `templates/`。

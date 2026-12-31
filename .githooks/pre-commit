@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# 仓库提交门禁：跑 scripts/repo-check.sh 的 10 项机械检查。
+# 安装（每个 clone 一次，git 不随仓库分发 hooksPath）：
+#   git config core.hooksPath .githooks
+# 紧急跳过：SKIP_REPO_CHECK=1 git commit …（跳过即违规，须在汇报中说明）
+[ "${SKIP_REPO_CHECK:-0}" = "1" ] && exit 0
+exec bash "$(git rev-parse --show-toplevel)/scripts/repo-check.sh"

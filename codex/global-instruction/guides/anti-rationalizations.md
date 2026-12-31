@@ -1,6 +1,6 @@
 # 反理性化表（Common Rationalizations）
 
-> 用途：Agent 常见借口的逐条反驳。`AGENTS.md` 只引用本表，不重复正文。
+> 用途：Agent 常见借口的逐条反驳。`AGENTS.md` 与 skill 按需引用本表，不重复正文。
 > 使用：发现自己或子代理正在用左栏的句式时，按右栏处理；与 `AGENTS.md` 冲突时以 `AGENTS.md` 为准。
 > 场景：编码、审查、调试、性能、文档、非交互任务。
 

@@ -21,7 +21,7 @@ viccom-agent-skills/
 ├── zcode/              # ZCode 提示词体系文档与可移植全局指令
 │   ├── prompt-design.md
 │   └── global-instruction/
-│       ├── AGENTS.md                      # 可移植策略（不改本机源文件）
+│       ├── AGENTS.md                      # 策略（§0-§8 由 shared/ 渲染生成，勿手改）
 │       ├── SEDS.md
 │       ├── README.md
 │       ├── validate.sh                    # 包自检（JSON/shell/链接/密钥/门禁回归）
@@ -32,7 +32,7 @@ viccom-agent-skills/
 │   ├── prompt-design.md # Claude Code 提示词体系设计（已复核快照 2.1.333）
 │   ├── custom-provider-and-privileged-shell.md  # 自定义接入与高权限 shell（机器相关，非可移植）
 │   └── global-instruction/
-│       ├── CLAUDE.md                      # 可移植策略（本机 live 是适配版，勿覆盖）
+│       ├── CLAUDE.md                      # 策略（§0-§8 由 shared/ 渲染生成，勿手改；本机 live 是适配版，勿覆盖）
 │       ├── SEDS.md
 │       ├── README.md
 │       ├── validate.sh                    # 包自检（预算/跨宿主引用/live 同步）
@@ -43,13 +43,16 @@ viccom-agent-skills/
 │   ├── prompt-design.md # Codex 0.167.1 完整源码 + 0.180.0 指令发现复核（版本相关，非可移植）
 │   ├── custom-provider-and-privileged-shell.md  # 自定义 provider/模型目录与高权限 shell（机器相关，非可移植）
 │   └── global-instruction/
-│       ├── AGENTS.md                      # 可移植策略（本机 live 由包安装）
+│       ├── AGENTS.md                      # 策略（§0-§8 由 shared/ 渲染生成，勿手改；本机 live 由包安装）
 │       ├── SEDS.md
 │       ├── README.md
 │       ├── validate.sh                    # 包自检（JSON/TOML/shell/链接/密钥/预算/门禁回归）
 │       ├── templates/                     # machine-profile/Memories/MCP/hooks/plugins/skill-routing/门禁/体检
 │       ├── guides/                        # 同源 8 篇 + 6 个按需 playbook + 指南 + Codex harness 观测
 │       └── archive/                       # 建立前状态说明（非可移植）
+├── shared/global-instruction/  # 三包 §0-§8 策略单源：strategy.md + hosts/*.md + render.py（见其 README）
+├── scripts/          # 仓库级机械门禁：repo-check.sh（自检清单的可执行版）+ check-package-consistency.py（跨包一致性）
+├── .githooks/        # 版本化 pre-commit（跑 repo-check.sh；每个 clone 执行一次 `git config core.hooksPath .githooks` 启用）
 └── skills/
     └── <skill-name>/   # 每个子目录 = 一个独立可分发的技能
         ├── SKILL.md
@@ -239,51 +242,26 @@ grep -rnE '([0-9]{1,3}\.){3}[0-9]{1,3}|[a-z0-9-]+\.(com|top|cn|net|org)' \
 - `*/prompt-design.md` 与 `*/custom-provider-and-privileged-shell.md` 是版本/机器相关文档，允许带版本与日期的观测数值，但同样不得出现真实路径、账号、端口、模型名；复现命令里的路径与 slug 要现算或用占位符。
 - 机器值不是机密时也一样外移：它在别的机器上不成立，而且当天就会过期（同一个表里混进两个日期的观测后自相矛盾）。
 
-## 自检清单
+## 自检（可执行门禁，不是清单散文）
 
-提交前跑一遍：
+机械项已钉进 `scripts/repo-check.sh`（一次跑完：自有技能语法/执行位/本机标识、
+frontmatter `name`==目录、README 计数与完整索引一致性、冲突标记、构建产物、已跟踪文件
+机器标识、三包 `validate.sh`、跨包一致性、shared/ 渲染同步）。
 
 ```bash
-# 1. 自有技能语法检查
-python3 -m py_compile skills/1panel-ops/scripts/*.py && echo "py_compile OK"
-
-# 2. 自有技能执行位
-find skills/1panel-ops/scripts -name '*.py' ! -perm -u+x -print
-
-# 3. 本机标识残留（仅自有技能；允许回环地址，应无输出）
-grep -rnE '([0-9]{1,3}\.){3}[0-9]{1,3}|\.(com|top|cn|net|org)\b' \
-  skills/1panel-ops/ skills/article-to-blog-publisher/ skills/tauri-thin-client/ \
-  | grep -vE 'example\.(com|test)|127\.0\.0\.1'
-
-# 4. 全部技能 frontmatter 基本完整
-python3 - <<'PY'
-import pathlib
-bad = [str(sp) for sp in pathlib.Path("skills").glob("*/SKILL.md")
-       if not sp.read_text(errors="ignore").startswith("---")
-       or "\nname:" not in sp.read_text(errors="ignore")]
-print("frontmatter issues:", bad or "none")
-PY
-
-# 5. 第三方来源与许可清单存在
-test -s third-party/SOURCES.md && test -d third-party/licenses && echo "third-party OK"
-
-# 6. 清理构建产物
-find . -name '__pycache__' -o -name '*.pyc'
-
-# 7. zcode 可移植策略包自检（JSON/shell/链接/密钥/质量门禁回归）
-bash zcode/global-instruction/validate.sh
-
-# 8. claude-code 可移植策略包自检（JSON/shell/链接/密钥/预算/跨宿主引用/门禁回归）
-bash claude-code/global-instruction/validate.sh
-
-# 9. codex 可移植策略包自检（JSON/TOML/shell/链接/密钥/预算/门禁回归）
-bash codex/global-instruction/validate.sh
-
-# 10. 机器标识残留（skills/、archive/ 之外的全部已跟踪文件；应无输出，git grep 无命中时退出码为 1）
-#     正则里的 [m] [r] [o] 是为了不让这条命令匹配到它自己
-git grep -nE '(/ho[m]e/|/Use[r]s/|(^|[^A-Za-z0-9._-])/ro[o]t/|[A-Za-z0-9._-]+@[A-Za-z0-9-]+\.[A-Za-z]{2,}|127\.0\.0\.1:[0-9]{2,5}|192\.168\.|(^|[^0-9])10\.[0-9]+\.[0-9]+\.[0-9]+)' \
-  -- . ':!skills' ':!*/global-instruction/archive/*' ':!*/validate.sh'
+bash scripts/repo-check.sh           # 提交前跑；10 项全 PASS 才算过
+git config core.hooksPath .githooks  # 每个 clone 一次：让 pre-commit 自动执行上面的命令
 ```
+
+pre-commit 钩子即本仓库自己的「重复纠错→结构化」落地：此前 10 步清单靠自觉，连续两次
+收录技能时漏更索引；现在漏了提交不进去（紧急跳过 `SKIP_REPO_CHECK=1`，跳过须在汇报中说明）。
+
+仍靠判断、无法机检的项（提交前人工过一遍）：
+
+- **第三方同步**：`git pull` 上游后逐文件对账，更新 `third-party/SOURCES.md` 的 commit（门禁只保证清单存在，不校验内容新鲜度）。
+- **能力边界描述**：新增/改技能时人工核对 SKILL.md 的 ✅/❌/⚠️ 与实测一致（硬性约定 3）。
+- **危险操作护栏**：删除/停机/覆盖类步骤在 SKILL.md 里有「先确认并回显目标」字样（硬性约定 4）。
+- **文档语言与仓库惯例**：中英双份的 README/AGENTS 计数、索引同步由门禁查语义，措辞仍需人审。
 
 ## 提交约定
 
@@ -314,4 +292,5 @@ Repository conventions for agents and contributors:
 - Mark capability boundaries: what the API supports, what needs human action.
 - Destructive operations require explicit user confirmation in the skill docs.
 - Scripts: stdlib-only Python 3.8+, executable bit set, read-only detection separate from write operations, credentials at `0600`.
-- Run the self-check block before committing. Never commit `__pycache__` or credentials.
+- Run `bash scripts/repo-check.sh` before committing (or enable the versioned pre-commit hook once per clone: `git config core.hooksPath .githooks`); it mechanically covers syntax, exec bits, env identifiers, frontmatter, README counts/index, conflict markers, build artifacts, tracked machine identifiers, all three package validators, cross-package consistency and shared/ render sync. Judgment-based items are listed in the「自检」section. Never commit `__pycache__` or credentials.
+- The three packages' §0-§8 policy is rendered from `shared/global-instruction/` (single source: `strategy.md` + per-host `hosts/<pkg>.md`); the in-package policy files are generated — edit the shared source and re-render with `python3 shared/global-instruction/render.py --write`.
