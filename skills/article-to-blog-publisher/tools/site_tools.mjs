@@ -109,7 +109,7 @@ function publishCopy(siteDir, outDir, sharecode) {
   if (path.resolve(outDir).startsWith(path.resolve(siteDir) + path.sep))
     throw new Error('out_dir 不能位于 site_dir 内部');
   fs.rmSync(outDir, { recursive: true, force: true });
-  fs.cpSync(siteDir, outDir, { recursive: true, filter: s => !s.endsWith(`${path.sep}.git`) && !s.startsWith('.wbapp') });
+  fs.cpSync(siteDir, outDir, { recursive: true, filter: s => !s.endsWith(`${path.sep}.git`) && !path.basename(s).startsWith('.wbapp') });
   let n = 0;
   for (const f of walk(outDir, ['.html'])) {
     let html = fs.readFileSync(f, 'utf8');

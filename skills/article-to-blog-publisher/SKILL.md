@@ -42,6 +42,7 @@ agent_created: true
 - **核心正文一字不改、不改写、不删减**，仅规范不间断空格；逐段核对清洗前后段落数一致。
 - 按核心思想结构化呈现（不新增观点）：核心结论进结论卡片，对照内容用表格，分角色建议成对展示，章节标题配锚点目录。
 - 排版参数见 `references/typography-and-layout.md`。
+- **外部资料为 Markdown 导出（含内嵌 base64 图片）时**：先按 `references/external-material.md` 提取图片与干净正文，逐张分类图片（公众号装饰/二维码/推荐阅读删，题图与正文配图保留到 `posts/<slug>/images/`），嵌入用 `<figure class="figure">` + 图源标注；发布前按该文档第五节做逐段一致性核对。
 
 ## Step 3 — 直接创作 / 增量更新静态站点
 
@@ -78,15 +79,27 @@ agent_created: true
 2. 检查仓库根有无 `CNAME`：域名失效会导致所有 `username.github.io/*` 301 到失效域而 404。删除 CNAME 须用户明确同意。
 3. 轮询 `gh api repos/<owner>/<repo>/pages --jq '.status'` 直到 `built`（约 30~60 秒）。
 4. 逐页 curl 验证 HTTP 200 与关键内容（首页、分类、归档、每篇文章、CSS、图片、manifest）。
-5. 详见 `references/site-operations.md`。
+5. 详见 `references/site-operations.md`；若用户提出改用 Hugo/Hexo/Zola 等成熟博客框架，迁移要点见 `references/open-source-options.md`。
 
 ## Step 6 — 发布到 WorkBuddy 分享链接（仅 WorkBuddy 环境，且本轮明确要求）
 
 **两段式，必须做全，否则线上资源 403：**
 
 1. 第一段：对站点目录调用部署（`language="static"`、`entryHtml="index.html"`、`domainPrefix` 为英文短 slug、`userAskedToPublish=true`），从返回的 `shareLink` 提取 `sharecode` 参数。
-2. 第二段：`node <skill_dir>/tools/site_tools.mjs publish-copy <site_dir> <publish_dir> <sharecode>` 生成副本（所有本地 href/src 追加 sharecode），再对副本目录重新部署。之后线上始终以副本为准。
-3. 验证：不带 sharecode 与带 sharecode 各访问一次首页/文章页/CSS，确认带参全部 200。
+2. 第二段：`node <skill_dir>/tools/site_tools.mjs publish-copy <site_dir> <publish_dir> <sharecode>` 生成副本（所有本地 href/src 追加 sharecode），再对副本目录重新部署。
+
+**地址漂移规则（重要，已实测踩坑）：**
+
+- WorkBuddy 按发布目录定位应用：**同一账户换一个会话、换一个目录发布，就会新建应用**——域名（可能加数字后缀）与 `sharecode` 都会变，旧链接不会自动续用。不要假设既有 `site.canonical.workbuddy` 里的地址仍然有效。
+- 每次部署以**本次返回的 `shareLink` 为准**：若 sharecode 与 manifest 里记录的不同，必须 ① `publish-copy` 改用**新 sharecode** 重新生成副本 → ② 对副本目录重新部署（同目录重部署链接不变）→ ③ 更新 `site-manifest.json` 的 `canonical.workbuddy` 并推送 GitHub，保持三处一致（manifest = GitHub = 线上副本）。
+- 旧应用若因此残留且内容过期：提示用户前往「设置—数据管理—应用」自行下线；未经用户明确同意不代删。
+
+**验证注意（假 403 陷阱）：**
+
+- 资源 URL 必须是「路径在 `?` 前」的形式：`https://<host>/<path>?sharecode=<SC>`。把路径拼到 query 之后（如 `...?sharecode=X/posts/...`）会得到标题为**「链接不完整」**的 403 页——这是 URL 拼写错误，不是站点故障，先修 URL 再下结论。
+- 重部署后可能有数十秒传播延迟：全量 403 时，先用单页正确 URL 复测数次（连续多次 200 才算稳定），不要误判为发布失败。
+
+3. 验证：带 sharecode 与不带 sharecode 各访问一次首页/文章页/CSS，确认带参全部 200。
 4. 成功后展示 `shareLink`，并加粗提示「**前往「设置—数据管理—应用」中管理**」。
 
 ## Step 7 — 汇报
@@ -99,4 +112,5 @@ agent_created: true
 - 不改写、不删减核心正文；对外发布、删除 CNAME、覆盖线上链接等动作须本轮明确同意。
 - 新会话接手已有站点时，先 `git pull`/clone 并读 `site-manifest.json`，禁止凭记忆假设站点现状。
 - 版式以 `assets/` 已验证基线为准，禁止引入生成器压平章节结构导致版式降级。
+- WorkBuddy 线上地址以最近一次部署返回的 `shareLink` 为准；manifest canonical、GitHub、线上副本三处必须同步，禁止假设旧地址/sharecode 继续有效。
 - 发布失败如实报告原因，不伪造链接，不静默降级。

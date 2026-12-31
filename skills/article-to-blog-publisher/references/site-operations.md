@@ -25,6 +25,18 @@
 1. 第一段：对**站点原目录**（干净、无 sharecode）调用部署工具，参数 `language="static"`、`entryHtml="index.html"`、`domainPrefix`（5-32 位英文短 slug）、本轮明确要求发布时 `userAskedToPublish=true`。从返回 `shareLink` 提取 `sharecode`。
 2. 第二段：`node <skill_dir>/tools/site_tools.mjs publish-copy <site_dir> <publish_dir> <sharecode>` 生成副本（自动给所有本地链接追加 sharecode），再对副本目录重新部署。
 3. 之后每次更新：先改站点原目录 → 自检 → `publish-copy` 重新生成副本 → 对副本重新部署。GitHub 用原目录，WorkBuddy 用副本，两份内容一致仅链接参数不同。
+
+### 地址漂移（实测踩坑，必读）
+
+- WorkBuddy **按发布目录定位应用**：同一账户换会话、换目录发布会新建应用，域名（可能加数字后缀）与 sharecode 都会变，旧链接不会自动续用。
+- 每次部署以**本次返回的 `shareLink` 为准**。若 sharecode 与 manifest 记录不同：① 用新 sharecode 重新 `publish-copy` → ② 重新部署副本（同目录重部署链接不变）→ ③ 更新 `site-manifest.json` 的 `canonical.workbuddy` 并推送 GitHub。三处（manifest/GitHub/线上副本）保持一致。
+- 旧应用残留且内容过期时，提示用户在「设置—数据管理—应用」自行下线；未经明确同意不代删。
+
+### 验证注意（假 403 陷阱）
+
+- 资源 URL 必须是「路径在 `?` 前」：`https://<host>/<path>?sharecode=<SC>`。路径拼到 query 之后会返回标题为「链接不完整」的 403 页——是 URL 拼写错误，不是站点故障。
+- 重部署后可能有数十秒传播延迟：全量 403 时先用单页正确 URL 复测数次，连续多次 200 才算稳定。
+
 4. 验证：带 sharecode 访问首页/文章页/CSS 均 200；首页 grep 到 `var LIMIT` 确认新版生效。
 5. 复用既有应用发布时链接不变；成功后加粗提示「**前往「设置—数据管理—应用」中管理**」。
 

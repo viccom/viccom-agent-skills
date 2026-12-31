@@ -27,7 +27,7 @@
 - 一份 HTML 同时适配 PC 与手机；**不拆 desktop/mobile 双版本，不用 JS 自动跳转入口**（跳转入口在部分预览环境不生效）。
 - 页面流：站点头 → `.cover`（分类 kicker、h1、一句摘要、作者/日期/阅读时长、`.toc-cards` 章节索引卡）→ `.mobile-nav` 横滑章节标签 → `.layout`（侧栏目录 + `.article`）→ 页脚 → 阅读进度脚本。
 - `.article` 内容：`.intro > .conclusion` 核心结论卡片 + 若干 `<section class="chapter" id="sec-N">`（每章 `.chapter-head` 编号 + 标题）。章节 3～6 节为宜。
-- PC：侧栏目录吸顶 + 滚动高亮；手机（≤620px）：侧栏隐藏、`.mobile-nav` 横滑标签显示。
+- PC：侧栏目录吸顶 + 滚动高亮；窄屏（≤1080px）：侧栏隐藏、`.mobile-nav` 横滑标签显示（与 `article.css` 实际断点一致）。
 - 对照内容用 `<table>`（已含样式）；代码用 `<code>`/`<pre>`；角色化建议可用成对卡片。
 
 ## 内容整编规则

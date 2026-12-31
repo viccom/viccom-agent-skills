@@ -40,4 +40,7 @@ node <skill_dir>/tools/site_tools.mjs check <site_dir>
 
 - GitHub Pages：状态 `built` 后逐页 curl HTTP 200 + grep 关键内容（首页 `var LIMIT`、文章标题、manifest 的 `homeLimit`）。
 - WorkBuddy：带 sharecode 访问首页/文章页/CSS 均 200；不带 sharecode 的资源 403 属预期（页面内链接已带参）。
+  - 资源 URL 必须是「路径在 `?` 前」的形式；路径拼到 query 之后会得到标题为「链接不完整」的 403 页，属 URL 拼写错误，不是站点故障。
+  - 重部署后可能有数十秒传播延迟，全量 403 时先用单页正确 URL 复测数次再下结论。
+  - sharecode 与 manifest 记录不一致时，以本次部署返回的 `shareLink` 为准，并按 site-operations.md「地址漂移」一节同步三处。
 - 新会话可用 `site-manifest.json` 快速核对线上文章清单与本地一致。
