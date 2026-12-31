@@ -39,7 +39,9 @@ global-instruction/
 │   ├── shared-machine-build-policy.md
 │   └── pitfalls-generic.md
 └── templates/                # 可复制/可填写的模板
+    ├── README.md
     ├── machine-profile.example.md
+    ├── skill-routing.example.md
     ├── MEMORY.example.md
     ├── mcp.example.json
     ├── hooks.example.json
@@ -47,6 +49,8 @@ global-instruction/
     ├── quality.just
     └── env-check.example.sh
 ```
+
+> `archive/` 只存在于仓库（脱敏后的机器快照，非可移植），不随包安装。
 
 ## 安装到另一台电脑
 
@@ -62,27 +66,33 @@ cp SEDS.md ~/.zcode/SEDS.md          # 可选；项目级模板
 
 ### 完整安装（策略 + 模板 + 指南）
 
-把包内容复制到 `~/.zcode/`，这样 `AGENTS.md` 里的 `guides/...`、`templates/...` 与 `AGENTS.md` 所在目录一致：
+把整包装进 `~/.zcode/global-instruction/`：包内 `AGENTS.md` 是 pristine 副本，`validate.sh` 从这里运行时会自动比对 live；`guides/`、`templates/` 与它同目录。
 
 ```bash
-mkdir -p ~/.zcode/guides ~/.zcode/templates
-cp AGENTS.md SEDS.md validate.sh ~/.zcode/
-cp -r guides/. ~/.zcode/guides/
-cp -r templates/. ~/.zcode/templates/
+mkdir -p ~/.zcode/global-instruction
+cp -r AGENTS.md SEDS.md README.md validate.sh guides templates ~/.zcode/global-instruction/
 ```
 
-> 用 `cp -r guides/. dest/` 明确复制目录内容；不同 `cp` 实现对已存在目标目录的处理可能不同。
-> 目标目录已有同名文件会被覆盖，先备份或改用独立目录。
+再处理 live `~/.zcode/AGENTS.md`：
+
+- 机器上还没有 `~/.zcode/AGENTS.md`（或它就是未经修改的包副本）：`cp AGENTS.md ~/.zcode/AGENTS.md`。
+- 机器上的 `~/.zcode/AGENTS.md` 已按本机改过（`## 12. 本机适配`、技能路由、机器路径等）：**不要**直接覆盖，按下文「维护 → live 重建配方」合并。
+
+`AGENTS.md` 里的 playbook / `SEDS.md` 引用按 `~/.zcode/global-instruction/` 解析，不需要软链，Windows 原生环境同样适用。
+
+> 目标目录已有同名文件会被覆盖，先备份。
 >
-> 不想污染 `~/.zcode/` 时，只复制 `AGENTS.md` 到 `~/.zcode/AGENTS.md` 即可；包内的
-> `guides/`、`templates/` 是可选项，缺失时对应引用按“可选扩展”处理。
+> 旧式合并布局（把包内容直接复制到 `~/.zcode/`，即 `~/.zcode/SEDS.md`、`~/.zcode/guides/`…）仍能工作，但那里没有 pristine 副本，`validate.sh` 的 live 同步门禁不会运行。迁移方法：整包装进 `~/.zcode/global-instruction/` → 把顶层旧副本（`SEDS.md`、`validate.sh`、`guides/`、`templates/`）移走 → 按下文配方重建 `~/.zcode/AGENTS.md`。
+>
+> 不想装 `guides/`、`templates/` 时，只复制 `AGENTS.md` 到 `~/.zcode/AGENTS.md` 即可；它们是可选扩展，缺失时对应引用按“可选扩展”处理。
 
 然后：
 
 1. 复制 `templates/machine-profile.example.md` 为 `~/.zcode/machine-profile.md`，填入本机事实；**不要提交含主机名/凭据的版本**。
-2. 按需把 `templates/quality.just` 复制到项目可访问的位置，在 `justfile` 里 `import`。
-3. 按需复制 `templates/mcp.example.json` / `hooks.example.json` 的结构到 `~/.zcode/cli/config.json`，替换占位符，配置文件 `chmod 600`。
-4. 运行 `bash ~/.zcode/templates/env-check.example.sh` 做一次环境体检（按本机情况增删检查项）。
+2. 复制 `templates/skill-routing.example.md` 为 `~/.zcode/skill-routing.md`，按本机实际安装填写（`AGENTS.md` §8 指向它）。
+3. 按需把 `templates/quality.just` 复制到项目可访问的位置，在 `justfile` 里 `import`。
+4. 按需复制 `templates/mcp.example.json` / `hooks.example.json` 的结构到 `~/.zcode/cli/config.json`，替换占位符，配置文件 `chmod 600`。
+5. 运行 `bash ~/.zcode/global-instruction/templates/env-check.example.sh` 做一次环境体检（按本机情况增删检查项）。
 
 ## 规则放哪里
 
@@ -94,6 +104,7 @@ ZCode 只加载 `~/.zcode/AGENTS.md` + **会话 workspace** 向上最近的**一
 | 项目构建/测试/架构 | workspace 根 `AGENTS.md` | 是，最近一个 |
 | 子目录模块规则 | 并入 workspace 根 `AGENTS.md`，或把该子目录作为 workspace 打开 | 单独的子目录 `AGENTS.md` 不会与根叠加 |
 | 机器事实 | `~/.zcode/machine-profile.md` | 由 `AGENTS.md` 指示按需读取 |
+| 技能路由快照 | `~/.zcode/skill-routing.md` | 由 `AGENTS.md` 指示按需读取 |
 | 长期项目决策 | 仓库 `docs/` / ADR | 由项目 `AGENTS.md` 指示按需读取 |
 | 一次性要求 | 当前用户消息 | 是，当前轮 |
 
@@ -105,7 +116,7 @@ ZCode 只加载 `~/.zcode/AGENTS.md` + **会话 workspace** 向上最近的**一
 
 ```bash
 bash ~/.zcode/global-instruction/validate.sh          # 包结构/JSON/shell/链接/密钥/门禁回归 + live `## 12.` 前内容同步
-bash ~/.zcode/templates/env-check.example.sh
+bash ~/.zcode/global-instruction/templates/env-check.example.sh
 ```
 
 从 `~/.zcode/global-instruction/` 运行时，`validate.sh` 会额外比对 live `~/.zcode/AGENTS.md` 中 `## 12. ` 之前的内容与包内 `AGENTS.md` 是否逐字一致。
@@ -125,9 +136,10 @@ test -s ~/.zcode/AGENTS.md && echo "AGENTS.md installed"
 ## 卸载/回滚
 
 ```bash
-rm -f  ~/.zcode/AGENTS.md ~/.zcode/SEDS.md
-rm -rf ~/.zcode/guides ~/.zcode/templates ~/.zcode/validate.sh
-# ~/.zcode/machine-profile.md 是否删除由你决定
+rm -f  ~/.zcode/AGENTS.md
+rm -rf ~/.zcode/global-instruction/
+# 旧式合并布局另删：~/.zcode/SEDS.md ~/.zcode/validate.sh ~/.zcode/guides ~/.zcode/templates
+# ~/.zcode/machine-profile.md / ~/.zcode/skill-routing.md 是否删除由你决定
 ```
 
 删除前先确认这些路径没有你自己的内容；本包不覆盖 `~/.zcode/AGENTS.md` 之外的全局配置。
@@ -143,6 +155,7 @@ rm -rf ~/.zcode/guides ~/.zcode/templates ~/.zcode/validate.sh
 - 项目事实放项目级 `AGENTS.md`。
 - 技能/流程细节放 `guides/`；可复制骨架放 `templates/`。
 - **live 重建配方**（同步策略到已适配的机器）：复制包内 `AGENTS.md` 全文 → 追加该机自己的 `## 12. 本机适配（仅本文件，不进仓库包）`（记忆服务路由块、技能路由索引、机器事实指针、会话纪律等，原有内容逐条搬入，不丢）；从 `~/.zcode/global-instruction/` 运行 `validate.sh` 会自动比对 live 的 `## 12. ` 之前内容与包内策略。
+- **切分锚点**：`validate.sh` 以行首的 `## 12. ` 切分 live，本机节的标题必须以它开头；本机子节用 `###`，二级标题只保留 `## 12. ` 这一个。升级包的顺序：先更新 `~/.zcode/global-instruction/` 里的 pristine 副本 → 按配方重建 live → 跑 `validate.sh` 确认同步门禁 PASS。
 - 变更后跑 `validate.sh`；再跑 6 个代表任务：读取全局规则、项目规则只来自最近一个 workspace `AGENTS.md`、拒绝越权、完成门禁并报告证据、只读问题不改代码、破坏操作先确认并回显目标。
 
 ## 安全

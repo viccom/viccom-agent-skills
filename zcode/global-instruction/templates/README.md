@@ -5,9 +5,10 @@
 | 文件 | 用途 | 复制到 |
 |---|---|---|
 | `machine-profile.example.md` | 机器事实（OS/CPU/RAM/工具链/网络/浏览器/字体/技能根/MCP/守护） | 本机 `machine-profile.md`（不进仓库） |
-| `MEMORY.example.md` | ZCode 原生持久记忆格式（`MEMORY.md` + 主题文件） | `<memoryRoot>/MEMORY.md` 与主题文件 |
+| `skill-routing.example.md` | 本机技能路由快照（语言/框架、研发流程、前端、运维、检索） | `~/.zcode/skill-routing.md`（本机文件，不进仓库） |
+| `MEMORY.example.md` | ZCode 原生持久记忆格式（一条记忆一个文件，索引自动生成） | `<memoryRoot>/` 下的记忆文件 |
 | `mcp.example.json` | MCP servers 配置结构（http/stdio） | `~/.zcode/cli/config.json` 的 `mcp.servers` |
-| `hooks.example.json` | hooks 事件配置结构（6 个事件） | `~/.zcode/cli/config.json` 的 `hooks` |
+| `hooks.example.json` | hooks 事件配置结构（7 个事件） | `~/.zcode/cli/config.json` 的 `hooks` |
 | `plugins.example.json` | 插件启用清单结构 | `~/.zcode/cli/config.json` 的 `plugins.enabledPlugins` |
 | `quality.just` | 项目 `justfile` 可导入的质量门禁（secrets/shellcheck/git） | 项目可访问路径，`justfile` 里 `import` |
 | `env-check.example.sh` | 通用环境体检脚本骨架 | 本机脚本目录，按机器增删检查项 |

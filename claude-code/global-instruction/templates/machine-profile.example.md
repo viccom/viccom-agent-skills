@@ -28,8 +28,8 @@ OOM 时降到 jobs = <n>
 
 ## 2. Shell 与 PATH
 
-- 交互 shell：`<zsh | bash>`
-- Agent 的 Bash 工具读取的启动文件：`<~/.zshenv | ~/.bashrc>`
+- 交互 shell：`<zsh | bash | Git Bash>`
+- Agent 的 Bash 工具读取的启动文件：`<~/.zshenv | ~/.bashrc | Windows: 通常不读，改用 settings.json 的 env 块>`
 - PATH 首位：`<~/.local/bin | ...>`
 - 包管理器：`<apt | dnf | pacman | brew>`
 - 版本管理器：`<rustup | go toolchain | nvm | uv | mise | ...>`
@@ -54,7 +54,7 @@ OOM 时降到 jobs = <n>
 - Rust 附加组件：`<rustfmt, clippy, llvm-tools, ...>`
 - Go 工具链策略：`<GOTOOLCHAIN=local | auto>`
 - Python 包管理：`<uv | pip>`
-- 交叉编译：见包内 `guides/cross-compile-windows-rust.md`（完整安装后 `~/.claude/guides/...`）
+- 交叉编译：见包内 `guides/cross-compile-windows-rust.md`（完整安装后 `~/.claude/global-instruction/guides/...`）
 
 ## 4. 网络与镜像
 
@@ -73,7 +73,7 @@ OOM 时降到 jobs = <n>
 | apt | `<...>` | `<...>` | — |
 
 - 镜像滞后时：版本判断用官方源，下载用镜像，并用官方 sha256 校验。
-- 详见包内 `guides/network-mirrors-cn.md`（完整安装后 `~/.claude/guides/...`）。
+- 详见包内 `guides/network-mirrors-cn.md`（完整安装后 `~/.claude/global-instruction/guides/...`）。
 
 ## 5. 浏览器与字体
 
@@ -102,7 +102,7 @@ OOM 时降到 jobs = <n>
 |---|---|---|---|---|
 | `<server>` | `<user ~/.claude.json | project .mcp.json>` | `<http/stdio/sse>` | `<url or command>` | `<env var name; never the token>` |
 
-- Hook 事件：`<PreToolUse, PostToolUse, UserPromptSubmit, SessionStart, SessionEnd, Stop, SubagentStop, PreCompact>`
+- Hook 事件：`<PreToolUse, PostToolUse, UserPromptSubmit, SessionStart, Stop, ...>`（完整事件表见官方 hooks 参考；本机只列已配置的）
 - Hook 配置位置：`settings.json` 的 `hooks` 键；项目级需目录信任后才生效
 - 配置文件权限：`0600`；token 不进入仓库；`env` 块含凭据的 settings 备份同样按密钥处理。
 

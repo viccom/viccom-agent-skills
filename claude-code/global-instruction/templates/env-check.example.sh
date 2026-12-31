@@ -131,27 +131,44 @@ fi
 section "Skill roots"
 for d in "$HOME/.claude/skills" "$HOME/.agents/skills"; do
   if [ -d "$d" ]; then
-    ok "$d: $(find "$d" -maxdepth 2 -name SKILL.md 2>/dev/null | wc -l) SKILL.md"
+    # -L so symlinked skill directories are counted too
+    ok "$d: $(find -L "$d" -maxdepth 2 -name SKILL.md 2>/dev/null | wc -l) SKILL.md"
   else
     warn "$d missing"
   fi
 done
 
 section "Claude Code global instruction"
-for f in "$HOME/.claude/CLAUDE.md" "$HOME/.claude/SEDS.md" "$HOME/.claude/machine-profile.md" "$HOME/.claude/validate.sh"; do
-  if [ -s "$f" ]; then
-    ok "$f"
+if [ -s "$HOME/.claude/CLAUDE.md" ]; then
+  ok "$HOME/.claude/CLAUDE.md"
+else
+  warn "$HOME/.claude/CLAUDE.md missing (optional unless you use the portable policy package)"
+fi
+for f in machine-profile.md skill-routing.md; do
+  if [ -s "$HOME/.claude/$f" ]; then
+    ok "$HOME/.claude/$f"
   else
-    warn "$f missing (optional unless you use the portable policy package)"
+    warn "$HOME/.claude/$f missing (machine-local; fill from the package templates)"
   fi
 done
-for d in "$HOME/.claude/guides" "$HOME/.claude/templates"; do
-  if [ -d "$d" ]; then
-    ok "$d"
+pkg="$HOME/.claude/global-instruction"
+for f in CLAUDE.md SEDS.md README.md validate.sh; do
+  if [ -s "$pkg/$f" ]; then
+    ok "$pkg/$f"
   else
-    warn "$d missing (optional; required only for full install)"
+    warn "$pkg/$f missing (required only for full install)"
   fi
 done
+for d in guides templates; do
+  if [ -d "$pkg/$d" ]; then
+    ok "$pkg/$d"
+  else
+    warn "$pkg/$d missing (required only for full install)"
+  fi
+done
+if [ -d "$HOME/.claude/guides" ] || [ -d "$HOME/.claude/workflow" ]; then
+  warn "legacy symlink layout detected (~/.claude/guides or ~/.claude/workflow); prefer $pkg"
+fi
 
 section "Claude Code config"
 cfg="$HOME/.claude/settings.json"

@@ -6,7 +6,7 @@
 > 版本复核说明：2.1.322 的 bundle 已被 2.1.333 覆盖删除，其 `BUILD_TIME`/`GIT_SHA` 字符串在 2.1.333 中已无法 grep 定位（未确认是否被 strip 或改格式）。本文基线取**已运行并复核**的版本，不取未验证的更新版本。2.1.333 上**已复核**的结论：§1.3 section 清单（`system_messages` 段已消失，其余 31 个段 id 仍在）、§5 subagent frontmatter 字段、§3 `AGENTS.md` 直读（运行态实测）、§5 skill 清单快照（199 条 / 29,839 字符，插件技能带 `plugin:skill` 前缀）；**未复核**的结论：§2 运行态 prompt 快照、§7 hooks 事件表、compaction 摘要分支——见各段标注。
 > 重要说明：Claude Code 官方明确“system prompt 不公开”（见 [Settings 文档](https://code.claude.com/docs/en/settings)）。本文是从**本机 bundle、运行态请求快照与官方文档**交叉重建的结构说明，不是官方规范；原文引用只保留短句，完整提示词不在此转载。
 >
-> 2026-12-23 注：本机全局指令包已升级为 §0-§11 + 本机 §12（无 `@RTK.md` 导入，新增六个按需 playbook）。§9 的 live 快照仍是 2026-11-11 / 2.1.333 历史数据，不代表当前 live；当前机器版本为 2.1.353。
+> 2026-12-23 注：本机全局指令包已升级为 §0-§11 + 本机 §12（无 `@RTK.md` 导入，新增六个按需 playbook）。§9 的 live 快照仍是 2026-11-11 / 2.1.333 历史数据，不代表当前 live。当前实际运行的是 **2.1.357**（Orca 1.4.319 内置运行时，Windows）；2026-12-23 在该版本上做了运行态复核，结论见 §9.1。
 
 本文描述 Claude Code 在一次模型请求中如何组织上下文：内置提示词、指令文件、auto memory、Skill、MCP、Hooks、Plugins、Subagents、Compaction 与 Prompt Caching。文中“已确认”指从本机 bundle 代码、配置或会话记录中直接读到；“推断”指代码路径清楚但未在运行中逐一触发；“未知”会单独列出。
 
@@ -828,7 +828,7 @@ PreModelSwitch, PostModelSwitch
 Notification, Elicitation, ElicitationResult, MessageDisplay
 ```
 
-> 以上名称来自 2.1.322 官方 lifecycle 图/事件表（2.1.333 未复核：官方 changelog 未取到）；部分事件是较新版本新增，具体输入/输出 schema 以官方 hooks reference 为准。[C]
+> 以上名称来自 2.1.322 官方 lifecycle 图/事件表；2026-12-23 在 2.1.357 bundle 的字符串表中逐名确认表中 **33 个事件名全部存在**（`AgentHookEnd` 不在表中，未验证是否为别名）；具体输入/输出 schema 以官方 hooks reference 为准。[A][C]
 
 本机 `settings.json` 未配置 `hooks`；启用的 4 个 LSP 插件不含 hooks。`hooks` 配置在用户/项目/本地/插件/managed 均可；所有来源的 hook 对匹配事件**合并执行**，不是覆盖。[B][C]
 
@@ -1021,6 +1021,27 @@ TTL 规则 [C]：
 | 子目录懒加载 | 读取 `claude-code/global-instruction/` 后注入该目录 `CLAUDE.md` | `attachment: nested_memory` |
 
 > 本快照只记录结构事实，不含 API key/token；MCP headers 已脱敏。`~/.claude/settings.json` 中 provider 的 `ANTHROPIC_BASE_URL` 与 `ANTHROPIC_AUTH_TOKEN` 不在此展开。
+
+### 9.1 2.1.357 运行态复核（2026-12-23，Orca 宿主，Windows）
+
+宿主变化：本机不再用独立 CLI，而是 Orca 1.4.319 内置的 `claude-agent-sdk` 0.3.346 拉起运行时 `...\orca\agent-runtimes\claude\2.1.357\claude.exe`（`--version` = 2.1.357）。启动参数含 `--setting-sources=user,project,local`、`--permission-prompt-tool=stdio`、`--dangerously-skip-permissions`，**没有**自定义 `--system-prompt`，因此指令文件按默认规则加载。未设置 `CLAUDE_CONFIG_DIR`，配置目录仍是 `~/.claude`。
+
+复核方法（可复现、零 token）：用临时 `CLAUDE_CONFIG_DIR` 指向沙箱目录，放一个沙箱版 `CLAUDE.md` 与 `AGENTS.md`，`ANTHROPIC_BASE_URL` 指向不可达地址（`http://127.0.0.1:9`）+ 占位 token，跑 `claude.exe -p "Reply with exactly: OK" --output-format json --max-turns 1 --setting-sources=user,project,local --strict-mcp-config --mcp-config '{"mcpServers":{}}' --debug-file <log>`；`total_cost_usd` 为 0，只产生本地转录与调试日志。
+
+| 结论 | 证据 |
+|---|---|
+| 用户级 `CLAUDE.md` 正常加载，标签 `(user's private global instructions for all projects)` | `attachment: instructions` 的 `files[]`，含 `path`/`type`/`content` |
+| 配置目录 = `cwd/.claude` 时用户级文件**不会**被当成项目文件重复注入 | 调试日志 `$.fs.ancestors (cc-plugin-agents-md): CLAUDE.md, .claude/CLAUDE.md, CLAUDE.local.md found 0 of 8 directories`；转录中该文件只出现一次（`User`） |
+| `AGENTS.md` 仅在祖先链无 `CLAUDE.md` 时加载（`claude-md-or-agents-md` 默认策略不变） | 调试日志 `no CLAUDE.md found; AGENTS.md loaded: <path>`；`attachment: instructions` 中为 `Project` |
+| 插件配置键读 `pluginConfigs["agents-md@builtin"]` 或 `pluginConfigs["cc-plugin-agents-md@builtin"]` 的 `options`（只读用户/`--settings`/managed，不读项目） | 调试日志原文 |
+| 静态 system prompt 8 段 / 5,519 字符（2.1.333 为 8 段 / 5,798 字符） | `attachment: prompt_snapshot` |
+| 技能清单 16 条 / 7,771 字符；插件技能带 `plugin:skill` 命名空间（如 `orca-native-chat:orca-chat-visuals`） | `attachment: skill_listing` |
+| Agent 类型 6 个内置（claude / claude-code-guide / Explore / general-purpose / Plan / statusline-setup） | `attachment: agent_listing_delta` |
+| hooks 事件名 33 个在 bundle 中全部存在 | 2.1.357 bundle 字符串表 |
+| 设置项 `attribution` 未设置时**默认带标准署名**；用户 `CLAUDE.md` 的“不加 AI 署名”规则在系统提醒中明示优先，实测生效（提交无 `Co-Authored-By`） | 设置 schema（来自 2.1.339 VS Code 扩展，185 项）与系统提醒 |
+| `hooks` 条目字段：`matcher`、`hooks[].type/command/args/timeout`（秒）/`statusMessage`；hook 类型有 command/prompt/url/server 四种 | 同上设置 schema |
+
+未复核/未触发：`nested_memory` 机制在 bundle 中仍有（字符串 `nested_memory`、`nestedMemoryAttachmentTriggers`），但沙箱干跑没有触发嵌套发现；`/doctor prompt-audit`、compaction 分支、`MEMORY.md` 200 行/25KB 预算未在本版本重新实测。Orca 会话以家目录为 cwd 时，位于其下的 `~/.claude/global-instruction/` 属于项目树子目录——该目录内的 `CLAUDE.md`（如 `archive/` 里的历史快照）存在被当作嵌套指令发现的可能，因此包 README 要求 `archive/` 不进安装目录。
 
 ## 10. 已知未知与验证方法
 

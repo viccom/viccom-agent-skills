@@ -6,6 +6,9 @@ set -euo pipefail
 
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 NO_INTEGRATION="${1:-}"
+# 规范安装布局是整包目录 ~/.zcode/global-instruction/；包文件直接摊在 ~/.zcode/ 是旧式合并布局
+MERGED=0
+if [ "$ROOT" = "$HOME/.zcode" ]; then MERGED=1; fi
 fails=0
 checks=0
 tmp=""
@@ -50,7 +53,8 @@ for f in \
   templates/hooks.example.json \
   templates/plugins.example.json \
   templates/quality.just \
-  templates/env-check.example.sh; do
+  templates/env-check.example.sh \
+  templates/skill-routing.example.md; do
   if [ -s "$ROOT/$f" ]; then pass "file: $f"; else fail "missing/empty: $f"; fi
 done
 
@@ -102,8 +106,20 @@ fi
 
 section "portable policy"
 if [ -s "$ROOT/AGENTS.md" ]; then
-  bytes=$(wc -c <"$ROOT/AGENTS.md")
-  if [ "$bytes" -le 20000 ]; then pass "AGENTS.md size: ${bytes}B <= 20000B"; else fail "AGENTS.md size: ${bytes}B > 20000B"; fi
+  # Budget is enforced on the LF-normalized (committed) byte count. A CRLF
+  # checkout (core.autocrlf=true) adds one byte per line and must not fail.
+  bytes=$(tr -d '\r' <"$ROOT/AGENTS.md" | wc -c)
+  raw_bytes=$(wc -c <"$ROOT/AGENTS.md")
+  if [ "$MERGED" = 1 ]; then
+    # 合并布局下本文件是 live 适配版：只计 "## 12. " 之前的包策略部分
+    bytes=$(python3 - "$ROOT/AGENTS.md" <<'PY' 2>/dev/null || echo "$bytes"
+import pathlib, sys
+text = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
+print(len(text.split("\n## 12. ", 1)[0].encode("utf-8")) + 1)
+PY
+    )
+  fi
+  if [ "$bytes" -le 20000 ]; then pass "AGENTS.md size: ${bytes}B <= 20000B (on-disk ${raw_bytes}B)"; else fail "AGENTS.md size: ${bytes}B > 20000B (on-disk ${raw_bytes}B)"; fi
 fi
 if grep -RIn 'ai-memory' "$ROOT/AGENTS.md" "$ROOT/guides" "$ROOT/templates" >/dev/null 2>&1; then
   fail "portable policy/guides/templates mention ai-memory"
@@ -120,7 +136,9 @@ if grep -RIn '分层指令文件' "$ROOT/AGENTS.md" "$ROOT/guides" >/dev/null 2>
 else
   pass "no layered-instruction claim"
 fi
-if [ -e "$ROOT/machine-profile.md" ]; then
+if [ "$MERGED" = 1 ]; then
+  skip "~/.zcode/machine-profile.md belongs in the merged layout (not a package file)"
+elif [ -e "$ROOT/machine-profile.md" ]; then
   fail "machine-profile.md must not be committed"
 else
   pass "no real machine-profile.md in package"
@@ -194,10 +212,14 @@ import re
 import sys
 
 root = pathlib.Path(sys.argv[1])
+# 只扫包自己的文件：合并布局下 ROOT 还含 machine-profile/skill-routing 与运行时数据
+local_files = {"machine-profile.md", "skill-routing.md"}
+md_files = [p for p in root.glob("*.md") if p.name not in local_files]
+for sub in ("guides", "templates"):
+    if (root / sub).is_dir():
+        md_files.extend((root / sub).rglob("*.md"))
 broken = 0
-for md in sorted(root.rglob("*.md")):
-    if "archive" in md.parts:
-        continue
+for md in sorted(md_files):
     text = md.read_text(encoding="utf-8", errors="replace")
     in_fence = False
     for lineno, line in enumerate(text.splitlines(), 1):
@@ -250,6 +272,8 @@ PY
   else
     skip "python3 not found; live sync check skipped"
   fi
+elif [ "$MERGED" = 1 ]; then
+  skip "merged layout has no pristine package copy to compare; install the package to ~/.zcode/global-instruction/ to enable this gate"
 else
   skip "live sync check only runs from installed ~/.zcode/global-instruction"
 fi
