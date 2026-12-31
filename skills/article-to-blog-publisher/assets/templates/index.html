@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<!-- 首页骨架（与已验证站点一致）。占位符：{{SITE_NAME}} {{BANNER_LABEL}} {{BANNER_ALT_N}} {{HOME_LIMIT}}
+     卡片占位符：{{CATEGORY_NAME}} {{DATE}} {{MINUTES}} {{SLUG}} {{TITLE}} {{SUMMARY}}
+     卡片按日期倒序排列；脚本 LIMIT 只显示最新 HOME_LIMIT 篇（须与 site-manifest.json 的 site.homeLimit 一致）。
+     不需要轮播时可删除 .banner 整段，并把脚本中 var box = ... 起的轮播分支一并移除。 -->
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light dark">
+<title>{{SITE_NAME}}</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<header class="site-header"><div class="site-header-inner">
+  <a class="site-brand" href="index.html">{{SITE_NAME}}</a>
+  <nav class="site-nav">
+    <a href="index.html" class="active">主页</a>
+    <a href="categories.html">分类</a>
+    <a href="archives.html">归档</a>
+  </nav>
+</div></header>
+
+<div class="wrap">
+  <div class="banner" id="banner" aria-label="{{BANNER_LABEL}}">
+    <div class="banner-track">
+      <!-- 3 张轮播图置于 assets/banner/；圆点数量与图片数一致 -->
+      <div class="banner-slide active"><img src="assets/banner/banner-1.png" alt="{{BANNER_ALT_1}}"></div>
+      <div class="banner-slide"><img src="assets/banner/banner-2.png" alt="{{BANNER_ALT_2}}"></div>
+      <div class="banner-slide"><img src="assets/banner/banner-3.png" alt="{{BANNER_ALT_3}}"></div>
+      <button class="banner-btn prev" type="button" aria-label="上一张">‹</button>
+      <button class="banner-btn next" type="button" aria-label="下一张">›</button>
+      <div class="banner-dots">
+        <button class="banner-dot active" type="button" aria-label="第 1 张"></button>
+        <button class="banner-dot" type="button" aria-label="第 2 张"></button>
+        <button class="banner-dot" type="button" aria-label="第 3 张"></button>
+      </div>
+    </div>
+  </div>
+
+  <section class="section">
+    <div class="section-head"><h2>最新文章</h2><a href="archives.html">查看全部 →</a></div>
+    <div class="post-list">
+      <article class="post-card">
+        <div class="post-meta"><span class="badge">{{CATEGORY_NAME}}</span><span>{{DATE}}</span><span>约 {{MINUTES}} 分钟阅读</span></div>
+        <h3><a href="posts/{{SLUG}}/index.html">{{TITLE}}</a></h3>
+        <p class="post-summary">{{SUMMARY}}</p>
+        <a class="read-more" href="posts/{{SLUG}}/index.html">开始阅读 →</a>
+      </article>
+      <!-- 更多 post-card 按日期倒序追加在上方卡片之后 -->
+    </div>
+  </section>
+</div>
+
+<footer class="site-footer">{{SITE_NAME}}</footer>
+
+<script>
+(function () {
+  var box = document.getElementById('banner');
+  if (box) {
+    var slides = Array.prototype.slice.call(box.querySelectorAll('.banner-slide'));
+    var dots = Array.prototype.slice.call(box.querySelectorAll('.banner-dot'));
+    var i = 0, timer = null;
+    function show(n) {
+      i = (n + slides.length) % slides.length;
+      slides.forEach(function (s, k) { s.classList.toggle('active', k === i); });
+      dots.forEach(function (d, k) { d.classList.toggle('active', k === i); });
+    }
+    function start() { if (!timer) timer = setInterval(function () { show(i + 1); }, 5000); }
+    function stop() { clearInterval(timer); timer = null; }
+    box.querySelector('.prev').addEventListener('click', function () { show(i - 1); start(); });
+    box.querySelector('.next').addEventListener('click', function () { show(i + 1); start(); });
+    dots.forEach(function (d, k) { d.addEventListener('click', function () { show(k); start(); }); });
+    var x0 = null;
+    box.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; stop(); }, { passive: true });
+    box.addEventListener('touchend', function (e) {
+      if (x0 !== null) { var dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 40) show(i + (dx < 0 ? 1 : -1)); }
+      x0 = null; start();
+    }, { passive: true });
+    document.addEventListener('visibilitychange', function () { document.hidden ? stop() : start(); });
+    start();
+  }
+  var LIMIT = {{HOME_LIMIT}}; /* 与 site-manifest.json 的 site.homeLimit 一致 */
+  var cards = Array.prototype.slice.call(document.querySelectorAll('.post-list .post-card'));
+  cards.forEach(function (c, k) { if (k >= LIMIT) c.hidden = true; });
+})();
+</script>
+</body>
+</html>

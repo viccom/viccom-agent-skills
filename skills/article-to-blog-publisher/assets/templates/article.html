@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<!-- 文章页骨架（响应式单页，与已认可版式一致）：PC 侧栏目录 + 手机横滑章节标签 + 阅读进度条，
+     一份文件同时适配 PC 与手机，不拆 desktop/mobile 双版本，不用 JS 跳转入口。
+     占位符：{{SITE_NAME}} {{CATEGORY_KICKER}} {{TITLE}} {{SUMMARY}} {{AUTHOR}} {{DATE}} {{MINUTES}}
+     结构纪律：
+     1. 每章一个 <section class="chapter" id="sec-N">，含 .chapter-head（编号 + 标题）；禁止把全文压成一个 section；
+     2. .toc-cards / .mobile-nav / 侧栏 nav 三处的章节条目必须一致且与 sec-N 对应；
+     3. 核心结论放 .intro > .conclusion 卡片；对照内容用表格，角色建议可用成对卡片；
+     4. 资源引用用 ../../ 前缀（posts/<slug>/ 相对站点根）。 -->
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="{{SUMMARY}}">
+<title>{{TITLE}}</title>
+<link rel="stylesheet" href="../../assets/article.css">
+</head>
+<body>
+<header class="site-header"><div class="site-header-inner"><div class="brand-group"><a class="site-brand" href="../../index.html">{{SITE_NAME}}</a><a class="nav-home" href="../../index.html">主页</a></div><nav class="site-links"><a href="../../categories.html">分类</a><a href="../../archives.html">归档</a></nav></div></header>
+<div id="progress"></div>
+<header class="cover"><div class="cover-inner">
+  <div class="kicker">{{CATEGORY_KICKER}}</div>
+  <h1>{{TITLE}}</h1>
+  <p class="cover-sub">{{SUMMARY}}</p>
+  <div class="cover-meta"><span>作者：<strong>{{AUTHOR}}</strong></span><span>{{DATE}}</span><span>约 {{MINUTES}} 分钟阅读</span></div>
+  <div class="toc-cards"><a class="toc-card" href="#sec-1"><span>01</span>{{CH1}}</a><a class="toc-card" href="#sec-2"><span>02</span>{{CH2}}</a></div>
+</div></header>
+<div class="mobile-nav"><a href="#sec-1" data-target="sec-1">{{CH1}}</a>
+<a href="#sec-2" data-target="sec-2">{{CH2}}</a></div>
+<div class="layout">
+  <aside class="sidebar"><p class="sidebar-title">目录 CONTENTS</p><nav><a href="#sec-1" data-target="sec-1"><span class="nav-num">01</span><span class="nav-text">{{CH1}}</span></a>
+<a href="#sec-2" data-target="sec-2"><span class="nav-num">02</span><span class="nav-text">{{CH2}}</span></a></nav></aside>
+  <main class="article">
+    <div class="intro"><div class="conclusion"><span class="conclusion-label">核心结论</span><p>{{CORE_CONCLUSION}}</p></div></div>
+    <section class="chapter" id="sec-1">
+  <header class="chapter-head"><div class="chapter-num">01</div>
+    <div class="chapter-titles"><span class="chapter-eyebrow">KEY QUESTION</span><h2>{{CH1}}</h2></div>
+  </header>
+  <p>正文段落。列表用 <code>&lt;ul&gt;&lt;li&gt;</code>；重点用 <code>&lt;strong&gt;</code>；对照关系用 <code>&lt;table&gt;</code>；代码/命令用 <code>&lt;code&gt;</code> 或 <code>&lt;pre&gt;</code>。</p>
+</section><section class="chapter" id="sec-2">
+  <header class="chapter-head"><div class="chapter-num">02</div>
+    <div class="chapter-titles"><span class="chapter-eyebrow">KEY QUESTION</span><h2>{{CH2}}</h2></div>
+  </header>
+  <p>正文段落。</p>
+</section>
+  </main>
+</div>
+<footer class="footer">{{SITE_NAME}}<div class="footer-links"><a href="../../index.html">主页</a><a href="../../categories.html">分类</a><a href="../../archives.html">归档</a></div></footer>
+<script>
+(function () {
+  var bar = document.getElementById('progress');
+  var links = Array.prototype.slice.call(document.querySelectorAll('[data-target]'));
+  var sections = links.map(function (a) { return document.getElementById(a.getAttribute('data-target')); });
+  function update() {
+    var h = document.documentElement;
+    var max = h.scrollHeight - h.clientHeight;
+    bar.style.width = (max > 0 ? (h.scrollTop / max) * 100 : 0) + '%';
+    var pos = h.scrollTop + 140, active = 0;
+    sections.forEach(function (s, i) { if (s && s.offsetTop <= pos) active = i; });
+    links.forEach(function (a, i) { a.classList.toggle('active', i === active); });
+  }
+  window.addEventListener('scroll', update, { passive: true });
+  window.addEventListener('resize', update);
+  update();
+})();
+</script>
+</body>
+</html>
