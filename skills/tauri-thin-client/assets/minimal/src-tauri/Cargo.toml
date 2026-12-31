@@ -1,0 +1,22 @@
+[package]
+name = "thin-client"        # 裸 cargo build 产物名=此名；要产品名用 cargo tauri build + mainBinaryName
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "thin_client"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "=2.8.1", features = [] }
+
+[dependencies]
+tauri = { version = "=2.13.1", features = [] }
+tauri-plugin-single-instance = "=2.5.5"
+tauri-plugin-window-state = "=2.5.1"
+serde = { version = "1", features = ["derive"] }
+
+[profile.release]
+strip = true
+lto = true
+codegen-units = 1

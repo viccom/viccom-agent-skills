@@ -59,7 +59,7 @@ viccom-agent-skills/
 
 ## 自有技能与第三方技能
 
-- **自有技能**：`1panel-ops`。本文件的全部约定都适用于它。
+- **自有技能**：`1panel-ops`、`article-to-blog-publisher`、`tauri-thin-client`。本文件的全部约定都适用于它们。
 - **第三方技能（许可明确）**：127 个目录。按上游原样收录，只做必要的加载适配（目前仅 `ruff` 调整了 frontmatter）。**不要改写其正文**，不要套用「禁止写死环境参数」检查，也不要删除其中的品牌名、示例域名或第三方工具引用。
 - **来源/许可未确认技能**：19 个目录，按仓库所有者明确授权收录，清单与风险见 [`third-party/UNVERIFIED.md`](third-party/UNVERIFIED.md)。这些技能**不得**当作可再分发内容对待；公开推送前需所有者再次确认。
 - 来源、固定版本与许可：[`third-party/SOURCES.md`](third-party/SOURCES.md)；完整许可文本：[`third-party/licenses/`](third-party/licenses/)；未收录清单：[`third-party/EXCLUDED.md`](third-party/EXCLUDED.md)；上游提供但不作为技能收录的能力（工具链绑定的 MCP/CLI 类）记录于 [`third-party/EXTERNAL-CAPABILITIES.md`](third-party/EXTERNAL-CAPABILITIES.md)。
@@ -190,7 +190,7 @@ viccom-agent-skills/
 
 ```bash
 grep -rnE '([0-9]{1,3}\.){3}[0-9]{1,3}|[a-z0-9-]+\.(com|top|cn|net|org)' \
-  skills/1panel-ops/SKILL.md skills/1panel-ops/references/ 2>/dev/null \
+  skills/1panel-ops/ skills/article-to-blog-publisher/ skills/tauri-thin-client/ 2>/dev/null \
   | grep -vE 'example\.(com|test)|127\.0\.0\.1'
 ```
 
@@ -252,7 +252,7 @@ find skills/1panel-ops/scripts -name '*.py' ! -perm -u+x -print
 
 # 3. 本机标识残留（仅自有技能；允许回环地址，应无输出）
 grep -rnE '([0-9]{1,3}\.){3}[0-9]{1,3}|\.(com|top|cn|net|org)\b' \
-  skills/1panel-ops/SKILL.md skills/1panel-ops/references/ \
+  skills/1panel-ops/ skills/article-to-blog-publisher/ skills/tauri-thin-client/ \
   | grep -vE 'example\.(com|test)|127\.0\.0\.1'
 
 # 4. 全部技能 frontmatter 基本完整
@@ -307,7 +307,7 @@ Repository conventions for agents and contributors:
 - `claude-code/global-instruction/` is a **portable** Claude Code global-policy package sharing the §0-§11 policy skeleton with the ZCode and Codex packages (honesty/facts/evidence-chain, task contract, autonomy levels, playbook routing), with discovery rules, auto memory and config templates adapted to Claude Code mechanics. It ships `CLAUDE.md`, six on-demand task playbooks, agent-brief/decision-log/verification guides, and a validator that also checks live §0-§11 sync from an installed copy. The live `~/.claude/CLAUDE.md` is the machine adaptation (package §0-§11 + local §12) and must not be overwritten by the repo copy. The canonical install is the package directory `~/.claude/global-instruction/` (policy references resolve there; no symlinks required, which matters on Windows where MSYS `ln -sfn` silently degrades to a copy). Claude Code concatenates every ancestor `CLAUDE.md` (not nearest-only), lazy-loads subdirectory files, and reads `CLAUDE.local.md`; verified at runtime on 2.1.357 (Orca Windows) that the user-level `CLAUDE.md` is not double-loaded as a project file and that `AGENTS.md` loads only when no `CLAUDE.md` exists on the ancestor chain. Run `bash claude-code/global-instruction/validate.sh` after changes.
 - `codex/global-instruction/` is a **portable** Codex global-policy package sharing the §0-§11 policy skeleton with the ZCode and Claude Code packages (honesty/facts/evidence-chain, task contract, autonomy levels, playbook routing), adapted to Codex mechanics: `AGENTS.override.md`/`AGENTS.md` global precedence, root→cwd project chain, per-directory overrides, a 32 KiB project budget, no `CLAUDE.md` prompt discovery, no `@import`, and no subdirectory lazy loading. It ships six on-demand task playbooks plus agent-brief/decision-log/verification and `codex-harness-inspection` guides. The live `~/.codex/AGENTS.md` is a copy of the package policy; machine facts live in `~/.codex/machine-profile.md` and `~/.codex/skill-routing.md`. Run `bash codex/global-instruction/validate.sh` after changes.
 - `codex/prompt-design.md` documents the Codex 0.167.1 full-source baseline and the 0.180.0 instruction-discovery/runtime recheck: model-owned base instructions, incremental WorldState context, AGENTS.md discovery, skills, MCP, hooks, plugins, subagents, memories, compaction and prompt caching, with evidence levels and reproduction commands.
-- `skills/` currently holds 1 first-party skill (`1panel-ops`), 127 licensed vendored third-party skills, and 19 skills with unconfirmed provenance/license (included at the owner's explicit request; see `third-party/UNVERIFIED.md`). Keep vendored content as upstream wrote it; provenance/versions/licenses live in `third-party/SOURCES.md` and `third-party/licenses/`. Upstream capabilities that are useful for coding agents but not vendored as skills (toolchain-bound MCP/CLI projects) are recorded in `third-party/EXTERNAL-CAPABILITIES.md`. Never add a skill whose license or upstream is unclear without the owner's explicit approval.
+- `skills/` currently holds 3 first-party skills (`1panel-ops`, `article-to-blog-publisher`, `tauri-thin-client`), 127 licensed vendored third-party skills, and 19 skills with unconfirmed provenance/license (included at the owner's explicit request; see `third-party/UNVERIFIED.md`). Keep vendored content as upstream wrote it; provenance/versions/licenses live in `third-party/SOURCES.md` and `third-party/licenses/`. Upstream capabilities that are useful for coding agents but not vendored as skills (toolchain-bound MCP/CLI projects) are recorded in `third-party/EXTERNAL-CAPABILITIES.md`. Never add a skill whose license or upstream is unclear without the owner's explicit approval.
 - **Never hardcode** machine-specific values (IPs, domains, ports, install paths) in **first-party** skills. Use placeholders resolved by detection scripts.
 - **Keep machine values out of committed docs.** Mechanism, rules and portable commands stay in the repo with placeholders (`<port>`, `<project-slug>`) or version conditions. Real paths, accounts, ports, hostnames, emails, gateway/model mappings and local inventories go to the per-machine `machine-profile.md` or the gitignored `local/`. Dated "on this machine I…" narratives do not go into portable surfaces (package README/guides/templates, root `AGENTS.md`/`README.md`, `third-party/`). Snapshots in `archive/` must be sanitized before commit.
 - **Prefer APIs over generated files.** Document which files are generated and must not be hand-edited.

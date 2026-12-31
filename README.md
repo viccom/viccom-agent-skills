@@ -11,9 +11,9 @@
 
 本仓库收集可直接扔进 Agent 技能目录使用的技能包。每个技能都是**自包含**的：把对应子目录拷走就能用，不依赖仓库里的其它内容。
 
-仓库现有 **147 个技能**：
+仓库现有 **149 个技能**：
 
-- **1 个自有技能**：`1panel-ops`
+- **3 个自有技能**：`1panel-ops`、`article-to-blog-publisher`、`tauri-thin-client`
 - **127 个许可明确的第三方技能**：来自 16 个开源项目，按原样收录。来源、版本固定与许可见 [`third-party/SOURCES.md`](third-party/SOURCES.md)；完整许可文本在 [`third-party/licenses/`](third-party/licenses/)。
 - **19 个来源/许可未确认的技能**：按仓库所有者要求收录，清单与风险说明见 [`third-party/UNVERIFIED.md`](third-party/UNVERIFIED.md)。
 - 未收录的技能及原因见 [`third-party/EXCLUDED.md`](third-party/EXCLUDED.md)。
@@ -54,8 +54,9 @@
 | Rust | 5 | `leonardomso/rust-skills`（MIT）+ `m01-ownership`、`m06-error-handling`、`rust-best-practices`、`rust-router` |
 | 工具与运维 | 5 | `1panel-ops`、`ruff`、`open-code-review`、`agent-reach`、`find-skills` |
 | Python | 1 | `modern-python` |
-| 文档 / 办公 | 6 | `officecli`、`excel-automation`、`html-slides`、`pdf-extraction`、`ppt-visual`、`pdf` |
-| **合计** | **147** | |
+| 文档 / 办公 | 7 | `officecli`、`excel-automation`、`html-slides`、`pdf-extraction`、`ppt-visual`、`pdf`、`article-to-blog-publisher` |
+| 桌面 / Tauri | 2 | `tauri-v2`（`lispking/tauri-skills`，Apache-2.0，含本地增补）、`tauri-thin-client`（自有） |
+| **合计** | **149** | |
 
 #### 完整索引
 
@@ -95,9 +96,13 @@
 
 `modern-python`
 
-**文档 / 办公（1）**
+**文档 / 办公（7）**
 
-`officecli`
+`officecli`、`excel-automation`、`html-slides`、`pdf-extraction`、`ppt-visual`、`pdf`、`article-to-blog-publisher`
+
+**桌面 / Tauri（2）**
+
+`tauri-v2`、`tauri-thin-client`
 
 ### 快速开始
 
@@ -150,7 +155,7 @@ description: 一句话说明触发场景与能力（Agent 靠它决定是否加�
 
 ### 设计约定
 
-自有技能（当前为 `1panel-ops`）遵循以下约定：
+自有技能（当前为 `1panel-ops`、`article-to-blog-publisher`、`tauri-thin-client`）遵循以下约定：
 
 1. **参数靠探测，不靠假设**
    任何随机器变化的量（路径、端口、域名、ID）都要有获取方式：探测脚本、配置文件、或 API 查询。SKILL.md 里用 `<install_dir>` 这类占位符，而不是写死 `/opt/1panel`。
@@ -177,7 +182,7 @@ description: 一句话说明触发场景与能力（Agent 靠它决定是否加�
 
 A collection of self-contained AI agent skills following the `SKILL.md` convention. Drop a subdirectory into your agent's skills folder and it works — no dependency on the rest of this repo.
 
-The repository currently contains **147 skills**: 1 first-party (`1panel-ops`), 127 licensed third-party skills from 16 upstream projects, and 19 skills whose upstream/license could not be confirmed (included at the owner's request; see [`third-party/UNVERIFIED.md`](third-party/UNVERIFIED.md) for the copyright-risk note). Provenance, pinned versions and licenses for the licensed set are in [`third-party/SOURCES.md`](third-party/SOURCES.md); full license texts are in [`third-party/licenses/`](third-party/licenses/). Skills intentionally left out are listed in [`third-party/EXCLUDED.md`](third-party/EXCLUDED.md).
+The repository currently contains **149 skills**: 3 first-party (`1panel-ops`, `article-to-blog-publisher`, `tauri-thin-client`), 127 licensed third-party skills from 16 upstream projects, and 19 skills whose upstream/license could not be confirmed (included at the owner's request; see [`third-party/UNVERIFIED.md`](third-party/UNVERIFIED.md) for the copyright-risk note). Provenance, pinned versions and licenses for the licensed set are in [`third-party/SOURCES.md`](third-party/SOURCES.md); full license texts are in [`third-party/licenses/`](third-party/licenses/). Skills intentionally left out are listed in [`third-party/EXCLUDED.md`](third-party/EXCLUDED.md).
 
 It also contains [`zcode/global-instruction/`](zcode/global-instruction/) — a **portable** ZCode global-policy package (`AGENTS.md`, `SEDS.md`, `templates/`, `guides/`, `validate.sh`) with six on-demand task playbooks plus agent-brief/decision-log/verification guides; it shares the §0-§11 policy skeleton (honesty/facts/evidence-chain, task contract, autonomy levels, playbook routing) with the Claude Code and Codex packages, with discovery rules and templates adapted to ZCode mechanics; `archive/` keeps raw machine-specific snapshots and is not portable. It is **not** an installable skill and contains no secrets.
 
@@ -212,8 +217,9 @@ Design goals (first-party skills):
 | Rust | 5 | `leonardomso/rust-skills` (MIT) + `m01-ownership`, `m06-error-handling`, `rust-best-practices`, `rust-router` |
 | Tools & ops | 5 | `1panel-ops`, `ruff`, `open-code-review`, `agent-reach`, `find-skills` |
 | Python | 1 | `modern-python` |
-| Documents / office | 6 | `officecli`, `excel-automation`, `html-slides`, `pdf-extraction`, `ppt-visual`, `pdf` |
-| **Total** | **147** | |
+| Documents / office | 7 | `officecli`, `excel-automation`, `html-slides`, `pdf-extraction`, `ppt-visual`, `pdf`, `article-to-blog-publisher` |
+| Desktop / Tauri | 2 | `tauri-v2` (`lispking/tauri-skills`, Apache-2.0, with local additions), `tauri-thin-client` (first-party) |
+| **Total** | **149** | |
 
 See the Chinese section above for the full per-category index.
 

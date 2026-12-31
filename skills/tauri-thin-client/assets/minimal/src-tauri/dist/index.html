@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>薄客户端</title>
+<style>
+  :root{--fg:#1c1b18;--mut:#57534d;--acc:#005eb8;--bd:rgba(28,27,24,.15)}
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.6 "Segoe UI","Microsoft YaHei UI",sans-serif;background:#f6f5f4;color:var(--fg);overflow:hidden}
+  .wrap{max-width:560px;margin:0 auto;padding:24px;display:flex;flex-direction:column;gap:12px;height:100vh}
+  .status{padding:10px 12px;border:1px solid var(--bd);border-radius:8px;background:#fff;font-size:13px}
+  .status.up{color:#185748;background:#eef7f4;border-color:rgba(24,87,72,.24)}
+  button{min-height:40px;border-radius:8px;border:1px solid var(--bd);background:#fff;font:inherit;cursor:pointer}
+  button:disabled{opacity:.55;cursor:not-allowed}
+  button.primary{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+  .panel{border:1px dashed var(--bd);border-radius:8px;padding:10px 12px;background:#fff;overflow-y:auto;min-height:0;flex:0 1 auto}
+  .log{font-family:Consolas,monospace;font-size:11px;color:var(--mut);white-space:pre-wrap;max-height:220px;overflow:auto}
+  .fine{margin-top:auto;font-size:12px;color:var(--mut)}
+</style></head>
+<body><div class="wrap">
+  <h2 style="margin:0;font-size:17px">业务系统 · 桌面入口</h2>
+  <div class="status" id="st">检测中…</div>
+  <button class="primary" id="enter" disabled>进入系统</button>
+  <button id="start" disabled>启动服务</button>
+  <button id="status">服务状态</button>
+  <button id="stop" disabled>停止服务</button>
+  <div class="panel" id="panel" hidden><b id="pstep"></b><div id="pmsg" style="white-space:pre-line;color:var(--mut)"></div><pre class="log" id="plog"></pre></div>
+  <p class="fine">关闭本窗口不会停止服务；停止请点「停止服务」。</p>
+</div>
+<script>
+(function(){
+  var iv=window.__TAURI__.core.invoke, $=function(i){return document.getElementById(i)};
+  var st=$('st'),enter=$('enter'),start=$('start'),stop=$('stop'),panel=$('panel'),pstep=$('pstep'),pmsg=$('pmsg'),plog=$('plog');
+  var timer=null,auto=false;
+  function render(d){ st.className='status'+(d[1]?' up':''); st.textContent=d[0]?(d[1]?'运行中 · :8180':'未启动'):'未找到包（thin-client.exe 须在包根）';
+    enter.disabled=start.disabled=stop.disabled=true; if(!d[0])return;
+    if(d[1]){enter.disabled=stop.disabled=false}else{start.disabled=stop.disabled=false} }
+  function refresh(){ iv('detect').then(render).catch(function(){}) }
+  function tick(t){ if(!timer)return;
+    var e=t.step_since?Math.max(0,Math.floor(Date.now()/1000)-t.step_since):0;
+    if(t.running){ panel.hidden=false; pstep.textContent=(t.kind==='stop'?'停止中':'启动中 · '+t.step)+'，已 '+e+' 秒';
+      pmsg.textContent=t.message; stop.disabled=true;
+      if(t.ready){enter.disabled=false} // 提前解禁：服务一监听就能进
+    } else if(t.outcome){ pstep.textContent=t.outcome==='ok'?(t.kind==='stop'?'已停止':'已就绪'):'失败';
+      pmsg.textContent=t.message; clearInterval(timer);timer=null; refresh();
+      if(t.kind==='start'&&t.outcome==='ok'&&!auto){auto=true;iv('open_app')} } }
+  function poll(){ if(timer)return; timer=setInterval(function(){iv('task_state').then(tick).catch(function(){})},900) }
+  $('start').onclick=function(){auto=false;panel.hidden=false;pstep.textContent='启动中';pmsg.textContent='';
+    iv('start_system').then(poll).catch(function(e){pstep.textContent='失败';pmsg.textContent=String(e)})};
+  stop.onclick=function(){auto=false;panel.hidden=false;pstep.textContent='停止中';pmsg.textContent='';
+    iv('stop_system').then(poll).catch(function(e){pstep.textContent='失败';pmsg.textContent=String(e)})};
+  $('status').onclick=function(){panel.hidden=false;pstep.textContent='服务状态';pmsg.textContent='';
+    iv('services_status').then(function(t){plog.textContent=t;plog.style.display='block'}).catch(function(e){plog.textContent=String(e);plog.style.display='block'})};
+  enter.onclick=function(){iv('open_app').catch(function(e){alert(String(e))})};
+  refresh(); setInterval(function(){if(!timer)refresh()},5000);
+})();
+</script></body></html>
